@@ -25,7 +25,7 @@ func (upgr *UserPGRepository) CreateUser(ctx context.Context, user *domain.User)
 	query := upgr.db.QueryBuilder.Insert("users").
 		Columns("name", "email", "password").
 		Values(user.Name, user.Email, user.Password).
-		Suffix("RETURNING *")
+		Suffix("RETURNING id, name, email, password, role, created_at, updated_at")
 
 	sql, args, err := query.ToSql()
 	if err != nil {
@@ -119,6 +119,10 @@ func (upgr *UserPGRepository) ListUsers(ctx context.Context, skip, limit uint64)
 	var user domain.User
 	var users []domain.User
 
+	if skip < 1 {
+		skip = 1
+	}
+
 	query := upgr.db.QueryBuilder.Select("*").
 		From("users").
 		OrderBy("id").
@@ -167,9 +171,9 @@ func (upgr *UserPGRepository) UpdateUser(ctx context.Context, user *domain.User)
 		Set("email", squirrel.Expr("COALESCE(?, email)", email)).
 		Set("password", squirrel.Expr("COALESCE(?, password)", password)).
 		Set("role", squirrel.Expr("COALESCE(?, role)", role)).
-		Set("update_at", time.Now()).
+		Set("updated_at", time.Now()).
 		Where(squirrel.Eq{"id": user.ID}).
-		Suffix("RETURNING *")
+		Suffix("RETURNING id, name, email, password, role, created_at, updated_at")
 
 	sql, args, err := query.ToSql()
 	if err != nil {
