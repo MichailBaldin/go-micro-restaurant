@@ -18,7 +18,7 @@ type (
 )
 
 func New() (*Container, error) {
-	if os.Getenv("SSO_ENV") == "production" {
+	if os.Getenv("SSO_ENV") != "production" {
 		if err := godotenv.Load(); err != nil {
 			return nil, err
 		}
