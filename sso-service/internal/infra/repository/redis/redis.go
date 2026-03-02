@@ -49,7 +49,7 @@ func (rc *RedisCache) DeleteByPrefix(ctx context.Context, prefix string) error {
 
 	for {
 		var err error
-		keys, cursor, err = rc.client.Scan(ctx, cursor, prefix, 100).Result()
+		keys, cursor, err = rc.client.Scan(ctx, cursor, prefix+"*", 100).Result()
 		if err != nil {
 			return err
 		}
