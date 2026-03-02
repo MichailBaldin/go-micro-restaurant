@@ -7,6 +7,7 @@ import (
 
 	"sso-service/internal/config"
 	"sso-service/internal/infra/repository/postgres"
+	"sso-service/internal/infra/repository/redis"
 	"sso-service/pkg/logger"
 )
 
@@ -39,4 +40,13 @@ func main() {
 	}
 
 	slog.Info("successfully migrated the database", "error", err)
+
+	cache, err := redis.New(ctx, cfg.Redis)
+	if err != nil {
+		slog.Error("error initializing cache connection", "error", err)
+		os.Exit(1)
+	}
+	defer cache.Close()
+
+	slog.Info("successfully connected to the cache server")
 }
