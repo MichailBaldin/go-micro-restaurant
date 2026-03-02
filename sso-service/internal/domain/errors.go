@@ -16,5 +16,11 @@ var (
 	ErrInvalidToken     = errors.New("token is invalid")
 	ErrInvalidTokenType = errors.New("token type is invalid")
 
-	ErrRefreshNotFound = errors.New("refresh token not found")
+	ErrRefreshNotFound            = errors.New("refresh token not found")
+	ErrUnauthorized               = errors.New("unauthorized")
+	ErrForbidden                  = errors.New("forbidden")
+	ErrEmptyAuthorizationHeader   = errors.New("authorization header is empty")
+	ErrInvalidAuthorizationHeader = errors.New("authorization header is invalid")
+	ErrInvalidAuthorizationType   = errors.New("authorization type is invalid")
+	ErrNoUpdatedData              = errors.New("no data provided for update")
 )

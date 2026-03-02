@@ -10,6 +10,8 @@ import (
 	"sso-service/internal/config"
 	"sso-service/internal/infra/repository"
 	"sso-service/internal/infra/repository/postgres"
+	"sso-service/internal/infra/repository/transport/http/handlers"
+	"sso-service/internal/infra/repository/transport/http/router"
 	"sso-service/internal/service"
 	"sso-service/pkg/logger"
 )
@@ -63,6 +65,7 @@ func main() {
 	refreshRepo := repository.NewRefreshRepository(cache)
 
 	userService := service.NewUserService(userRepo, cache)
+	userHandler := handlers.NewUserHandler(userService)
 
 	authService := service.NewAuthService(
 		userRepo,
@@ -71,9 +74,21 @@ func main() {
 		mustParseDuration(cfg.Token.AccessDuration),
 		mustParseDuration(cfg.Token.RefreshDuration),
 	)
+	authHandler := handlers.NewAuthHandler(authService)
 
-	_ = userService
-	_ = authService
+	r, err := router.NewRouter(cfg, slog.Default(), token, userHandler, authHandler)
+	if err != nil {
+		slog.Error("error initializing router", "error", err)
+		os.Exit(1)
+	}
+
+	listenAddr := cfg.HTTP.Addr
+	slog.Info("starting the http server", "listen address", listenAddr)
+	err = r.Serve(listenAddr)
+	if err != nil {
+		slog.Error("error starting the http server", "error", err)
+		os.Exit(1)
+	}
 }
 
 func mustParseDuration(s string) time.Duration {
