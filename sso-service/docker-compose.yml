@@ -13,8 +13,12 @@ services:
       POSTGRES_NAME: "${POSTGRES_NAME}"
       POSTGRES_USER: "${POSTGRES_USER}"
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+
+      REDIS_ADDR: "${REDIS_ADDR}"
+      REDIS_PASSWORD: "${REDIS_PASSWORD}"
   postgres:
     image: postgres:16-alpine
+    container_name: postgres
     ports:
       - 5432:5432
     volumes:
@@ -29,6 +33,21 @@ services:
       timeout: 5s
       retries: 3
 
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    ports:
+      - 6379:6379
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
 volumes:
   postgres:
+    driver: local
+  redis:
     driver: local
