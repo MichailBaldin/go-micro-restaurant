@@ -24,6 +24,8 @@ services:
       TOKEN_SECRET: "${TOKEN_SECRET}"
 
       HTTP_ADDR: "${HTTP_ADDR}"
+    ports:
+      - "8081:8081"
   postgres:
     image: postgres:16-alpine
     container_name: postgres
