@@ -24,6 +24,9 @@ services:
       TOKEN_SECRET: "${TOKEN_SECRET}"
 
       HTTP_ADDR: "${HTTP_ADDR}"
+
+      SHUTDOWN_TOKEN: "${SHUTDOWN_TOKEN}"
+      SHUTDOWN_TIMEOUT: "${SHUTDOWN_TIMEOUT}"
     ports:
       - "8081:8081"
   postgres:

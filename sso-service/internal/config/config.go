@@ -13,6 +13,7 @@ type (
 		Redis    *Redis
 		Token    *Token
 		HTTP     *HTTP
+		Admin    *Admin
 	}
 
 	App struct {
@@ -42,6 +43,11 @@ type (
 
 	HTTP struct {
 		Addr string
+	}
+
+	Admin struct {
+		ShutdownToken   string
+		ShutdownTimeout string
 	}
 )
 
@@ -81,11 +87,17 @@ func New() (*Container, error) {
 		Addr: os.Getenv("HTTP_ADDR"),
 	}
 
+	admin := &Admin{
+		ShutdownToken:   os.Getenv("SHUTDOWN_TOKEN"),
+		ShutdownTimeout: os.Getenv("SHUTDOWN_TIMEOUT"),
+	}
+
 	return &Container{
 		app,
 		postgres,
 		redis,
 		token,
 		httpCfg,
+		admin,
 	}, nil
 }

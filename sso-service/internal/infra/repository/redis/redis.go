@@ -69,6 +69,10 @@ func (rc *RedisCache) DeleteByPrefix(ctx context.Context, prefix string) error {
 	return nil
 }
 
+func (rc *RedisCache) Ping(ctx context.Context) error {
+	return rc.client.Ping(ctx).Err()
+}
+
 func (rc *RedisCache) Close() error {
 	return rc.client.Close()
 }

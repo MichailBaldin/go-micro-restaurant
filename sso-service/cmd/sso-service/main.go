@@ -2,8 +2,12 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
+	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"sso-service/internal/auth/paseto"
@@ -27,14 +31,14 @@ func main() {
 
 	slog.Info("starting the application", "app", cfg.App.Name, "env", cfg.App.Env)
 
-	ctx := context.Background()
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGINT)
+	defer stop()
 
 	db, err := postgres.New(ctx, cfg.Postgres)
 	if err != nil {
 		slog.Error("error initializing postgres database connection", "error", err)
 		os.Exit(1)
 	}
-	defer db.Close()
 
 	slog.Info("successfully connected to the postgres database", "db", cfg.Postgres.Connection)
 
@@ -51,7 +55,6 @@ func main() {
 		slog.Error("error initializing cache connection", "error", err)
 		os.Exit(1)
 	}
-	defer cache.Close()
 
 	slog.Info("successfully connected to the cache server")
 
@@ -76,25 +79,75 @@ func main() {
 	)
 	authHandler := handlers.NewAuthHandler(authService)
 
-	r, err := router.NewRouter(cfg, slog.Default(), token, userHandler, authHandler)
+	shutdownCh := make(chan struct{}, 1)
+	adminHandler := handlers.NewAdminHandler(cfg.Admin.ShutdownToken, func() {
+		select {
+		case shutdownCh <- struct{}{}:
+		default:
+		}
+	})
+
+	healthHandler := handlers.NewHealthHandler(db, cache)
+
+	r, err := router.NewRouter(cfg, slog.Default(), token, userHandler, authHandler, healthHandler, adminHandler)
 	if err != nil {
 		slog.Error("error initializing router", "error", err)
 		os.Exit(1)
 	}
 
 	listenAddr := cfg.HTTP.Addr
-	slog.Info("starting the http server", "listen address", listenAddr)
-	err = r.Serve(listenAddr)
-	if err != nil {
-		slog.Error("error starting the http server", "error", err)
-		os.Exit(1)
+	srv := &http.Server{
+		Addr:    listenAddr,
+		Handler: r.Engine,
 	}
+
+	srvErrCh := make(chan error, 1)
+	go func() {
+		slog.Info("starting the http server", "listen_address", listenAddr)
+		srvErrCh <- srv.ListenAndServe()
+	}()
+
+	select {
+	case <-ctx.Done():
+		slog.Info("shutdown signal received")
+	case <-shutdownCh:
+		slog.Info("shutdown requested via admin endpoint")
+	case err := <-srvErrCh:
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			slog.Error("http server error", "error", err)
+			os.Exit(1)
+		}
+	}
+
+	shutdownTimeout := mustParseDurationOr(cfg.Admin.ShutdownTimeout, 10*time.Second)
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancel()
+
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		slog.Error("http server shutdown error", "error", err)
+	}
+
+	cache.Close()
+	db.Close()
+
+	slog.Info("shutdown complete")
 }
 
 func mustParseDuration(s string) time.Duration {
 	d, err := time.ParseDuration(s)
 	if err != nil {
 		panic(err)
+	}
+	return d
+}
+
+func mustParseDurationOr(s string, def time.Duration) time.Duration {
+	if s == "" {
+		return def
+	}
+	d, err := time.ParseDuration(s)
+	if err != nil {
+		return def
 	}
 	return d
 }

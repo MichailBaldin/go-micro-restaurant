@@ -26,6 +26,8 @@ func NewRouter(
 	token auth.TokenService,
 	userHandler *handlers.UserHandler,
 	authHandler *handlers.AuthHandler,
+	healthHandler *handlers.HealthHandler,
+	adminHandler *handlers.AdminHandler,
 ) (*Router, error) {
 	if cfg.App.Env == "production" {
 		gin.SetMode(gin.ReleaseMode)
@@ -38,6 +40,10 @@ func NewRouter(
 	router := gin.New()
 	router.Use(sloggin.New(logger), gin.Recovery(), cors.New(ginConfig))
 
+	if healthHandler != nil {
+		router.GET("/healthz", healthHandler.Check)
+	}
+
 	v, ok := binding.Validator.Engine().(*validator.Validate)
 	if ok {
 		if err := v.RegisterValidation("user_role", handlers.UserRoleValidator); err != nil {
@@ -49,6 +55,11 @@ func NewRouter(
 
 	v1 := router.Group("/v1")
 	{
+		if adminHandler != nil {
+			adm := v1.Group("/admin")
+			adm.POST("/shutdown", adminHandler.Shutdown)
+		}
+
 		a := v1.Group("/auth")
 		{
 			a.POST("/register", authHandler.Register)
