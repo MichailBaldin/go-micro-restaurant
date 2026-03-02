@@ -76,6 +76,26 @@ func (us *UserService) DeleteUser(ctx context.Context, id uint64) error {
 	return nil
 }
 
+func (us *UserService) ListUsers(ctx context.Context, skip, limit uint64) ([]domain.User, error) {
+	return us.repo.ListUsers(ctx, skip, limit)
+}
+
+func (us *UserService) UpdateUser(ctx context.Context, user *domain.User) (*domain.User, error) {
+	updated, err := us.repo.UpdateUser(ctx, user)
+	if err != nil {
+		return nil, err
+	}
+
+	if us.cache != nil {
+		// invalidate single user cache entries
+		_ = us.cache.Delete(ctx, userIDKey(updated.ID))
+		_ = us.cache.Delete(ctx, userEmailKey(updated.Email))
+		_ = us.cacheUser(ctx, updated)
+	}
+
+	return updated, nil
+}
+
 func (us *UserService) cacheUser(ctx context.Context, u *domain.User) error {
 	if us.cache == nil {
 		return nil
