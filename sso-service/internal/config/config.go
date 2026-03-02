@@ -11,6 +11,8 @@ type (
 		App      *App
 		Postgres *Postgres
 		Redis    *Redis
+		Token    *Token
+		HTTP     *HTTP
 	}
 
 	App struct {
@@ -30,6 +32,16 @@ type (
 	Redis struct {
 		Addr     string
 		Password string
+	}
+
+	Token struct {
+		AccessDuration  string
+		RefreshDuration string
+		Secret          string
+	}
+
+	HTTP struct {
+		Addr string
 	}
 )
 
@@ -59,9 +71,21 @@ func New() (*Container, error) {
 		Password: os.Getenv("REDIS_PASSWORD"),
 	}
 
+	token := &Token{
+		AccessDuration:  os.Getenv("ACCESS_TOKEN_DURATION"),
+		RefreshDuration: os.Getenv("REFRESH_TOKEN_DURATION"),
+		Secret:          os.Getenv("TOKEN_SECRET"),
+	}
+
+	httpCfg := &HTTP{
+		Addr: os.Getenv("HTTP_ADDR"),
+	}
+
 	return &Container{
 		app,
 		postgres,
 		redis,
+		token,
+		httpCfg,
 	}, nil
 }

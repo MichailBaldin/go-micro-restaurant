@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"sso-service/internal/config"
-	"sso-service/internal/infra/repository"
+	"sso-service/internal/service"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -14,7 +14,7 @@ type RedisCache struct {
 	client *redis.Client
 }
 
-func New(ctx context.Context, cfg *config.Redis) (repository.CacheRepository, error) {
+func New(ctx context.Context, cfg *config.Redis) (service.CacheRepository, error) {
 	client := redis.NewClient(&redis.Options{
 		Addr:     cfg.Addr,
 		Password: cfg.Password,

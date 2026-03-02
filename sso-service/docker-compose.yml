@@ -4,6 +4,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
       SSO_NAME: "${SSO_NAME}"
       SSO_ENV: "${SSO_ENV}"
@@ -16,6 +18,12 @@ services:
 
       REDIS_ADDR: "${REDIS_ADDR}"
       REDIS_PASSWORD: "${REDIS_PASSWORD}"
+
+      ACCESS_TOKEN_DURATION: "${ACCESS_TOKEN_DURATION}"
+      REFRESH_TOKEN_DURATION: "${REFRESH_TOKEN_DURATION}"
+      TOKEN_SECRET: "${TOKEN_SECRET}"
+
+      HTTP_ADDR: "${HTTP_ADDR}"
   postgres:
     image: postgres:16-alpine
     container_name: postgres
