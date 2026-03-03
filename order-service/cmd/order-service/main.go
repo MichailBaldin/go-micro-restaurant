@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"order-service/config"
+	"order-service/pkg/logger"
 )
 
 func main() {
@@ -14,5 +15,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	_ = cfg
+	logger.Set(cfg.App)
+
+	slog.Info("starting the application", "app", cfg.App.Name, "env", cfg.App.Env)
 }
