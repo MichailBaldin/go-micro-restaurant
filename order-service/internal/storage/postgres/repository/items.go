@@ -103,7 +103,6 @@ func (ir *ItemRepository) GetByID(ctx context.Context, id uint64) (*domain.Item,
 		&item.Name,
 		&item.Description,
 		&item.Price,
-		&item.Price,
 		&item.IsActive,
 		&prepSeconds,
 		&item.CreatedAt,
@@ -140,7 +139,7 @@ func (ir *ItemRepository) Update(ctx context.Context, item *domain.Item) error {
 		Set("description", item.Description).
 		Set("price", item.Price).
 		Set("is_active", item.IsActive).
-		Set("prep_time_seconds", int64(item.PreparationTime)).
+		Set("prep_time_seconds", int64(item.PreparationTime/time.Second)).
 		Set("updated_at", now).
 		Where(squirrel.Eq{"id": dbID}).
 		Suffix("RETURNING updated_at")
