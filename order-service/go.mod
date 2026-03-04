@@ -11,5 +11,6 @@ require (
 require (
 	github.com/samber/lo v1.52.0 // indirect
 	github.com/samber/slog-common v0.20.0 // indirect
+	github.com/shopspring/decimal v1.4.0
 	golang.org/x/text v0.22.0 // indirect
 )

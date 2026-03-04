@@ -4,7 +4,7 @@ import (
 	"log/slog"
 	"os"
 
-	"order-service/config"
+	"order-service/internal/config"
 
 	slogmulti "github.com/samber/slog-multi"
 	"gopkg.in/natefinch/lumberjack.v2"
