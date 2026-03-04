@@ -19,7 +19,6 @@ require (
 
 require (
 	github.com/Masterminds/squirrel v1.5.4
-	github.com/golang-migrate/migrate v3.5.4+incompatible
 	github.com/golang-migrate/migrate/v4 v4.19.1
 	github.com/jackc/pgx/v5 v5.8.0
 	github.com/samber/lo v1.52.0 // indirect
