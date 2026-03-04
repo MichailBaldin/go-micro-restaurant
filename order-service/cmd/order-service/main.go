@@ -4,7 +4,7 @@ import (
 	"log/slog"
 	"os"
 
-	"order-service/config"
+	"order-service/internal/config"
 	"order-service/pkg/logger"
 )
 
