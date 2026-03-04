@@ -2,6 +2,8 @@ package domain
 
 import (
 	"time"
+
+	"github.com/shopspring/decimal"
 )
 
 type (
@@ -17,6 +19,7 @@ type (
 		CategoryID      uint64
 		Name            string
 		Description     string
+		Price           decimal.Decimal
 		IsActive        bool
 		PreparationTime time.Duration // db in sec
 		CreatedAt       time.Time
