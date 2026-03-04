@@ -1,0 +1,4 @@
+ALTER TABLE IF EXISTS orders
+DROP CONSTRAINT IF EXISTS fk_orders_menu_id;
+
+DROP TABLE IF EXISTS menu_items;
