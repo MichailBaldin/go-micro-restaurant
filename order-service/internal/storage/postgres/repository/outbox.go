@@ -106,7 +106,7 @@ func (or *OutboxRepository) MarkSent(ctx context.Context, id uint64, sentAt time
 func (or *OutboxRepository) MarkFailed(ctx context.Context, id uint64, errMsg string, nextAvailableAt time.Time) error {
 	q := or.db.QueryBuilder.
 		Update("outbox_events").
-		Set("attemps", squirrel.Expr("attempts + 1")).
+		Set("attempts", squirrel.Expr("attempts + 1")).
 		Set("last_error", errMsg).
 		Set("available_at", nextAvailableAt.UTC()).
 		Where(squirrel.Eq{"id": int64(id)})
