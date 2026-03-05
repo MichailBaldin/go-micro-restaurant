@@ -1,0 +1,65 @@
+services:
+  order-service:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      ORDER_NAME: "${ORDER_NAME}"
+      ORDER_ENV: "${ORDER_ENV}"
+      ORDER_DEBUG_LEVEL: "${ORDER_DEBUG_LEVEL}"
+
+      POSTGRES_CONNECTION: "${POSTGRES_CONNECTION}"
+      POSTGRES_HOST: "${POSTGRES_HOST}"
+      POSTGRES_PORT: "${POSTGRES_PORT}"
+      POSTGRES_NAME: "${POSTGRES_NAME}"
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+
+      REDIS_ADDR: "${REDIS_ADDR}"
+      REDIS_PASSWORD: "${REDIS_PASSWORD}"
+
+      HTTP_ADDR: "${HTTP_ADDR}"
+
+      SHUTDOWN_TOKEN: "${SHUTDOWN_TOKEN}"
+      SHUTDOWN_TIMEOUT: "${SHUTDOWN_TIMEOUT}"
+    ports:
+      - "8082:8082"
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      POSTGRES_DB: "${POSTGRES_NAME}"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -d ${POSTGRES_NAME} -U ${POSTGRES_USER}" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  postgres:
+    driver: local
+  redis:
+    driver: local

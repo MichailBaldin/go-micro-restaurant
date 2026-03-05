@@ -673,3 +673,32 @@ func (mr *MenuItemRepository) DeleteByMenuAndItem(ctx context.Context, menuID, i
 
 	return nil
 }
+
+func (mr *MenuItemRepository) UpdateByMenuAndItem(ctx context.Context, menuID, itemID uint64) error {
+	now := time.Now().UTC()
+
+	q := mr.db.QueryBuilder.
+		Update("menu_items").
+		Set("is_available", true).
+		Set("updated_at", now).
+		Where(squirrel.Eq{
+			"menu_id": int64(menuID),
+			"item_id": int64(itemID),
+		})
+
+	sql, args, err := q.ToSql()
+	if err != nil {
+		return err
+	}
+
+	ct, err := mr.db.Exec(ctx, sql, args...)
+	if err != nil {
+		return err
+	}
+
+	if ct.RowsAffected() == 0 {
+		return fmt.Errorf("menu_item not found")
+	}
+
+	return nil
+}

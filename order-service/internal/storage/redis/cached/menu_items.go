@@ -19,7 +19,7 @@ func NewMenuItemRepository(next storage.MenuItemRepository, cache storage.CacheR
 	}
 }
 
-func (mr *MenuItemRepository) Upsert(ctx context.Context, item *domain.Item) error {
+func (mr *MenuItemRepository) Upsert(ctx context.Context, item *domain.MenuItem) error {
 	if err := mr.next.Upsert(ctx, item); err != nil {
 		return err
 	}
@@ -37,6 +37,14 @@ func (mr *MenuItemRepository) ListByMenuID(ctx context.Context, menuID uint64, o
 
 func (mr *MenuItemRepository) DeleteByMenuAndItem(ctx context.Context, menuID, itemID uint64) error {
 	if err := mr.next.DeleteByMenuAndItem(ctx, menuID, itemID); err != nil {
+		return err
+	}
+	mr.invalidateActiveMenus(ctx)
+	return nil
+}
+
+func (mr *MenuItemRepository) UpdateByMenuAndItem(ctx context.Context, menuID, itemID uint64) error {
+	if err := mr.next.UpdateByMenuAndItem(ctx, menuID, itemID); err != nil {
 		return err
 	}
 	mr.invalidateActiveMenus(ctx)

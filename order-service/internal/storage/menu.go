@@ -33,8 +33,9 @@ type MenuRepository interface {
 }
 
 type MenuItemRepository interface {
-	Upsert(ctx context.Context, item *domain.Item) error
+	Upsert(ctx context.Context, item *domain.MenuItem) error
 	GetByMenuAndItem(ctx context.Context, menuID, itemID uint64) (*domain.MenuItem, error)
-	ListByMenuID(ctx context.Context, menuID uint64, offset, limit int) ([]domain.MenuItem, error)
+	UpdateByMenuAndItem(ctx context.Context, menuID, itemID uint64) error
 	DeleteByMenuAndItem(ctx context.Context, menuID, itemID uint64) error
+	ListByMenuID(ctx context.Context, menuID uint64, offset, limit int) ([]domain.MenuItem, error)
 }
