@@ -8,8 +8,9 @@ import (
 
 type (
 	Container struct {
-		App *App
-		Db  *Postgres
+		App   *App
+		DB    *Postgres
+		Redis *Redis
 	}
 
 	App struct {
@@ -25,6 +26,11 @@ type (
 		User       string
 		Password   string
 		Name       string
+	}
+
+	Redis struct {
+		Addr     string
+		Password string
 	}
 )
 
@@ -50,8 +56,14 @@ func New() (*Container, error) {
 		Name:       os.Getenv("POSTGRES_NAME"),
 	}
 
+	redis := &Redis{
+		Addr:     os.Getenv("REDIS_ADDR"),
+		Password: os.Getenv("REDIS_PASSWORD"),
+	}
+
 	return &Container{
-		App: app,
-		Db:  postgres,
+		App:   app,
+		DB:    postgres,
+		Redis: redis,
 	}, nil
 }
