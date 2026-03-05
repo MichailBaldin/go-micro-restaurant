@@ -31,4 +31,6 @@ func Set(cfg *config.App) {
 			),
 		)
 	}
+
+	slog.SetDefault(logger)
 }
