@@ -16,8 +16,10 @@ const (
 type OrderItemStatus string
 
 const (
+	OrderItemStatusPending OrderItemStatus = "pending"
 	OrderItemStatusCooking OrderItemStatus = "cooking"
 	OrderItemStatusReady   OrderItemStatus = "ready"
+	OrderItemStatusFailed  OrderItemStatus = "failed"
 )
 
 type (
@@ -43,9 +45,10 @@ type (
 		ItemID  uint64
 
 		// snapshots for history
-		ItemName       string
-		ItemCategoryID uint64
-		ItemPrice      decimal.Decimal
+		ItemName        string
+		ItemCategoryID  uint64
+		ItemPrice       decimal.Decimal
+		PrepTimeSeconds int64
 
 		Quantity   uint64
 		OrderPrice decimal.Decimal
