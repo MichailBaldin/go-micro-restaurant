@@ -70,3 +70,14 @@ func (or *OrderRepository) ListByUserID(ctx context.Context, userID uint64, offs
 func (or *OrderRepository) ListAll(ctx context.Context, filter storage.OrderFilter) ([]domain.Order, error) {
 	return or.next.ListAll(ctx, filter)
 }
+
+func (or *OrderRepository) ApplyCookDone(ctx context.Context, orderID, orderItemID uint64, cookedAt time.Time) (bool, error) {
+	ready, err := or.next.ApplyCookDone(ctx, orderID, orderItemID, cookedAt)
+	if err != nil {
+		return false, err
+	}
+	if or.cache != nil {
+		_ = or.cache.Delete(ctx, orderKey(orderID))
+	}
+	return ready, nil
+}

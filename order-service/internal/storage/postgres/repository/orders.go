@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -79,6 +80,7 @@ func (or *OrderRepository) CreateWithItems(ctx context.Context, order *domain.Or
 				"item_name",
 				"item_category_id",
 				"item_price",
+				"prep_time_seconds",
 				"quantity",
 				"order_price",
 				"status",
@@ -98,6 +100,7 @@ func (or *OrderRepository) CreateWithItems(ctx context.Context, order *domain.Or
 				order.Items[i].ItemName,
 				int64(order.Items[i].ItemCategoryID),
 				order.Items[i].ItemPrice,
+				order.Items[i].PrepTimeSeconds,
 				int32(order.Items[i].Quantity),
 				order.Items[i].OrderPrice,
 				string(order.Items[i].Status),
@@ -139,6 +142,52 @@ func (or *OrderRepository) CreateWithItems(ctx context.Context, order *domain.Or
 
 		if idx != len(order.Items) {
 			return fmt.Errorf("unexpected number of returned order_items: got %d, want %d", idx, len(order.Items))
+		}
+
+		outboxInsert := or.db.QueryBuilder.
+			Insert("outbox_events").
+			Columns(
+				"event_type",
+				"event_key",
+				"payload",
+				"status",
+				"attempts",
+				"last_error",
+				"created_at",
+				"available_at",
+			)
+
+		for i := range order.Items {
+			payload, err := json.Marshal(domain.CookTaskRequested{
+				OrderID:         order.ID,
+				OrderItemID:     order.Items[i].ID,
+				ItemID:          order.Items[i].ItemID,
+				CategoryID:      order.Items[i].ItemCategoryID,
+				PrepTimeSeconds: order.Items[i].PrepTimeSeconds,
+				Quantity:        order.Items[i].Quantity,
+			})
+			if err != nil {
+				return err
+			}
+
+			outboxInsert = outboxInsert.Values(
+				domain.OutboxEventCookTaskRequested,
+				fmt.Sprintf("order:%d", order.ID),
+				payload,
+				"pending",
+				0,
+				"",
+				now,
+				now,
+			)
+		}
+
+		sql, args, err = outboxInsert.ToSql()
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, sql, args...); err != nil {
+			return err
 		}
 
 		return nil
@@ -210,6 +259,7 @@ func (or *OrderRepository) GetByIDWithItems(ctx context.Context, id uint64) (*do
 			"item_name",
 			"item_category_id",
 			"item_price",
+			"prep_time_seconds",
 			"quantity",
 			"order_price",
 			"status",
@@ -252,6 +302,7 @@ func (or *OrderRepository) GetByIDWithItems(ctx context.Context, id uint64) (*do
 			&it.ItemName,
 			&categoryID,
 			&it.ItemPrice,
+			&it.PrepTimeSeconds,
 			&quantity,
 			&it.OrderPrice,
 			&itemStatus,
@@ -445,4 +496,44 @@ func (or *OrderRepository) ListAll(ctx context.Context, filter storage.OrderFilt
 	}
 
 	return orders, nil
+}
+
+func (or *OrderRepository) ApplyCookDone(ctx context.Context, orderID, orderItemID uint64, cookedAt time.Time) (bool, error) {
+	var orderBecameReady bool
+
+	err := pgx.BeginFunc(ctx, or.db, func(tx pgx.Tx) error {
+		now := time.Now().UTC()
+
+		itemUpdate := or.db.QueryBuilder.
+			Update("order_items").
+			Set("status", string(domain.OrderItemStatusReady)).
+			Set("updated_at", now).
+			Set("ready_at", cookedAt.UTC()).
+			Where(squirrel.Eq{"order_id": int64(orderID)}).
+			Where(squirrel.Eq{"id": int64(orderItemID)}).
+			Where(squirrel.NotEq{"status": string(domain.OrderItemStatusReady)})
+
+		sql, args, err := itemUpdate.ToSql()
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, sql, args...)
+		if err != nil {
+			return err
+		}
+
+		sqlOrder := "UPDATE orders SET status = $2, updated_at = $3 WHERE id = $1 AND status <> $2 AND NOT EXISTS (SELECT 1 FROM order_items WHERE order_id = $1 AND status <> $2)"
+		ct, err := tx.Exec(ctx, sqlOrder, int64(orderID), string(domain.OrderStatusReady), now)
+		if err != nil {
+			return err
+		}
+		orderBecameReady = ct.RowsAffected() > 0
+
+		return nil
+	})
+	if err != nil {
+		return false, err
+	}
+
+	return orderBecameReady, nil
 }
