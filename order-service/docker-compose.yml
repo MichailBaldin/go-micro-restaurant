@@ -1,0 +1,162 @@
+services:
+  order-service:
+    build: .
+    entrypoint: [ "/app/order-service" ]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      redpanda-init-cook-done:
+        condition: service_completed_successfully
+    environment: &order-env
+      ORDER_NAME: "${ORDER_NAME}"
+      ORDER_ENV: "${ORDER_ENV}"
+      ORDER_DEBUG_LEVEL: "${ORDER_DEBUG_LEVEL}"
+
+      POSTGRES_CONNECTION: "${POSTGRES_CONNECTION}"
+      POSTGRES_HOST: "${POSTGRES_HOST}"
+      POSTGRES_PORT: "${POSTGRES_PORT}"
+      POSTGRES_NAME: "${POSTGRES_NAME}"
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+
+      REDIS_ADDR: "${REDIS_ADDR}"
+      REDIS_PASSWORD: "${REDIS_PASSWORD}"
+
+      KAFKA_BROKERS: "${KAFKA_BROKERS}"
+      KAFKA_COOK_TASKS_TOPIC: "${KAFKA_COOK_TASKS_TOPIC}"
+      KAFKA_COOK_DONE_TOPIC: "${KAFKA_COOK_DONE_TOPIC}"
+      KAFKA_GROUP_ID: "${KAFKA_GROUP_ID}"
+
+      HTTP_ADDR: "${HTTP_ADDR}"
+      SHUTDOWN_TOKEN: "${SHUTDOWN_TOKEN}"
+      SHUTDOWN_TIMEOUT: "${SHUTDOWN_TIMEOUT}"
+      RUN_MIGRATIONS: "${RUN_MIGRATIONS}"
+    ports:
+      - "8082:8082"
+    healthcheck:
+      test: [ "CMD-SHELL", "wget -qO- http://127.0.0.1:8082/healthz >/dev/null 2>&1 || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    stop_grace_period: 20s
+
+  outbox-publisher:
+    build: .
+    entrypoint: [ "/app/outbox-publisher" ]
+    depends_on:
+      order-service:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      redpanda-init-cook-done:
+        condition: service_completed_successfully
+    environment:
+      <<: *order-env
+      RUN_MIGRATIONS: "false"
+    restart: unless-stopped
+    stop_grace_period: 20s
+
+  cook-consumer:
+    build: .
+    entrypoint: [ "/app/cook-consumer" ]
+    depends_on:
+      order-service:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      redpanda-init-cook-done:
+        condition: service_completed_successfully
+    environment:
+      <<: *order-env
+      RUN_MIGRATIONS: "false"
+    restart: unless-stopped
+    stop_grace_period: 20s
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: order-postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      POSTGRES_DB: "${POSTGRES_NAME}"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -d ${POSTGRES_NAME} -U ${POSTGRES_USER}" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: order-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v25.2.9
+    container_name: order-redpanda
+    command:
+      - redpanda
+      - start
+      - --overprovisioned
+      - --smp
+      - "1"
+      - --memory
+      - "512M"
+      - --reserve-memory
+      - "0M"
+      - --node-id
+      - "0"
+      - --check=false
+      - --kafka-addr
+      - PLAINTEXT://0.0.0.0:9092
+      - --advertise-kafka-addr
+      - PLAINTEXT://redpanda:9092
+    ports:
+      - "9092:9092"
+    healthcheck:
+      test: [ "CMD-SHELL", "rpk cluster info --brokers=127.0.0.1:9092 >/dev/null 2>&1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redpanda-init-cook-tasks:
+    image: docker.redpanda.com/redpandadata/redpanda:v25.2.9
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    entrypoint: [ "rpk", "topic", "create", "cook.tasks", "--brokers", "redpanda:9092", "-p", "1", "-r", "1" ]
+
+  redpanda-init-cook-done:
+    image: docker.redpanda.com/redpandadata/redpanda:v25.2.9
+    depends_on:
+      redpanda-init-cook-tasks:
+        condition: service_completed_successfully
+    entrypoint: [ "rpk", "topic", "create", "cook.done", "--brokers", "redpanda:9092", "-p", "1", "-r", "1" ]
+
+volumes:
+  postgres:
+    driver: local
+  redis:
+    driver: local
