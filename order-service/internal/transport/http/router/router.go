@@ -8,6 +8,7 @@ import (
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
+	sloggin "github.com/samber/slog-gin"
 )
 
 type Router struct {
@@ -32,9 +33,9 @@ func NewRouter(
 	corsCfg.AddAllowHeaders("X-User-ID", "X-User-Role", "X-Shutdown-Token")
 
 	r := gin.New()
-	r.Use(slogging.New(logger), gin.Recovery(), cors.New(corsCfg))
+	r.Use(sloggin.New(logger), gin.Recovery(), cors.New(corsCfg))
 
-	if healthHandler == nil {
+	if healthHandler != nil {
 		r.GET("/healthz", healthHandler.Check)
 	}
 	if adminHandler != nil {

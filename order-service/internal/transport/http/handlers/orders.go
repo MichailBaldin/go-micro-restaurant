@@ -8,11 +8,11 @@ import (
 )
 
 type OrderHandler struct {
-	orders orders.Service
+	orders *orders.Service
 }
 
 func NewOrderHandler(orders *orders.Service) *OrderHandler {
-	return &OrderHandler{orders: *orders}
+	return &OrderHandler{orders: orders}
 }
 
 type createOrderRequest struct {

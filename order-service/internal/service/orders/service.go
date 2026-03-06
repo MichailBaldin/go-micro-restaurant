@@ -39,7 +39,7 @@ func (s *Service) CreateOrder(ctx context.Context, userID uint64, cmd CreateOrde
 
 	menu, err := s.menus.GetByID(ctx, cmd.MenuID)
 	if err != nil {
-		return 0, err
+		return 0, service.NormalizeNotFound(err)
 	}
 	if menu == nil || !menu.IsActive {
 		return 0, service.ErrNotFound
@@ -63,7 +63,7 @@ func (s *Service) CreateOrder(ctx context.Context, userID uint64, cmd CreateOrde
 
 		mi, err := s.menuItem.GetByMenuAndItem(ctx, cmd.MenuID, it.ItemID)
 		if err != nil {
-			return 0, err
+			return 0, service.NormalizeNotFound(err)
 		}
 		if mi == nil || !mi.IsAvailable {
 			return 0, service.ErrNotFound
@@ -71,7 +71,7 @@ func (s *Service) CreateOrder(ctx context.Context, userID uint64, cmd CreateOrde
 
 		item, err := s.items.GetByID(ctx, it.ItemID)
 		if err != nil {
-			return 0, err
+			return 0, service.NormalizeNotFound(err)
 		}
 		if item == nil || !item.IsActive {
 			return 0, service.ErrNotFound
@@ -109,7 +109,7 @@ func (s *Service) CreateOrder(ctx context.Context, userID uint64, cmd CreateOrde
 func (s *Service) GetOrder(ctx context.Context, userID, orderID uint64) (OrderDTO, error) {
 	ord, err := s.orders.GetByIDWithItems(ctx, orderID)
 	if err != nil {
-		return OrderDTO{}, err
+		return OrderDTO{}, service.NormalizeNotFound(err)
 	}
 	if ord == nil {
 		return OrderDTO{}, service.ErrNotFound

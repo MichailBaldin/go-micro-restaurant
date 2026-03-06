@@ -135,7 +135,7 @@ func (s *Service) CreateMenu(ctx context.Context, cmd CreateMenuCmd) (uint64, er
 func (s *Service) UpdateMenu(ctx context.Context, id uint64, patch UpdateMenuPatch) error {
 	m, err := s.menu.GetByID(ctx, id)
 	if err != nil {
-		return err
+		return service.NormalizeNotFound(err)
 	}
 	if m == nil {
 		return service.ErrNotFound
@@ -155,6 +155,9 @@ func (s *Service) UpdateMenu(ctx context.Context, id uint64, patch UpdateMenuPat
 }
 
 func (s *Service) ActivateMenu(ctx context.Context, id uint64) error {
+	if _, err := s.menu.GetByID(ctx, id); err != nil {
+		return service.NormalizeNotFound(err)
+	}
 	return s.menu.Activate(ctx, id)
 }
 
