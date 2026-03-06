@@ -2,7 +2,6 @@ package domain
 
 import (
 	"github.com/google/uuid"
-	"go.mongodb.org/mongo-driver/x/mongo/driver/uuid"
 )
 
 type UserRole string
