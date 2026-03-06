@@ -1,0 +1,17 @@
+services:
+  api-gateway:
+    build: .
+    environment:
+      GATEWAY_NAME: "${GATEWAY_NAME}"
+      GATEWAY_ENV: "${GATEWAY_ENV}"
+      HTTP_ADDR: "${HTTP_ADDR}"
+      SSO_BASE_URL: "${SSO_BASE_URL}"
+      ORDER_BASE_URL: "${ORDER_BASE_URL}"
+      TOKEN_SECRET: "${TOKEN_SECRET}"
+      SHUTDOWN_TOKEN: "${SHUTDOWN_TOKEN}"
+      SHUTDOWN_TIMEOUT: "${SHUTDOWN_TIMEOUT}"
+      MONITOR_CHECK_INTERVAL: "${MONITOR_CHECK_INTERVAL}"
+      MONITOR_CHECK_TIMEOUT: "${MONITOR_CHECK_TIMEOUT}"
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
