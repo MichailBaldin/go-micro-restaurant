@@ -1,0 +1,71 @@
+package router
+
+import (
+	"log/slog"
+
+	"order-service/internal/config"
+
+	"github.com/gin-contrib/cors"
+	"github.com/gin-gonic/gin"
+)
+
+type Router struct {
+	*gin.Engine
+}
+
+func NewRouter(
+	cfg *config.Container,
+	logger *slog.Logger,
+	// handlers
+) (*Router, error) {
+	if cfg.App.Env == "production" {
+		gin.SetMode(gin.ReleaseMode)
+	}
+
+	corsCfg := cors.DefaultConfig()
+	corsCfg.AllowAllOrigins = true
+	corsCfg.AddAllowHeaders("X-User-ID", "X-User-Role", "X-Shutdown-Token")
+
+	r := gin.New()
+	r.Use(slogging.New(logger), gin.Recovery(), cors.New(corsCfg))
+
+	if healthHandler == nil {
+		r.GET("/healthz", healthHandler.Check)
+	}
+	if adminHandler != nil {
+		r.POST("/admin/shutdown", adminHandler.Shutdown)
+	}
+	if menuHandler != nil {
+		r.GET("/menu", menuHandler.GetActive)
+	}
+
+	auth := r.Group("/")
+	auth.Use(authMiddleware())
+	{
+		if orderHandler != nil {
+			auth.POST("/orders", orderHandler.Create)
+			auth.GET("/orders/:id", orderHandler.Get)
+			auth.GET("/orders", orderHandler.ListMy)
+		}
+
+		admin := auth.Group("/admin")
+		{
+			if menuHandler != nil {
+				admin.GET("/menus", menuHandler.List)
+				admin.GET("/menus/:id", menuHandler.GetByID)
+				admin.POST("/menus", menuHandler.Create)
+				admin.PATCH("/menus/:id", menuHandler.Update)
+				admin.POST("/menus/:id/activate", menuHandler.activate)
+				admin.PUT("/menus/:menu_id/items/:item_id", menuHandler.UpsertItem)
+			}
+			if itemHandler != nil {
+				admin.GET("/items", itemHandler.List)
+				admin.POST("/items", itemHandler.Create)
+				admin.PATCH("/items/:id", itemHandler.Update)
+			}
+		}
+	}
+	return &Router{
+		Engine: r,
+	}, nil
+}
