@@ -6,6 +6,7 @@ require (
 	github.com/gin-gonic/gin v1.12.0
 	github.com/go-playground/validator/v10 v10.30.1
 	github.com/joho/godotenv v1.5.1
+	github.com/lib/pq v1.10.9
 	github.com/samber/slog-multi v1.7.1
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1
 )

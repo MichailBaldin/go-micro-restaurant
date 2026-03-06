@@ -39,11 +39,6 @@ func main() {
 	}
 	defer db.Close()
 
-	if err := db.Migrate(); err != nil {
-		slog.Error("error migrating database", "error", err)
-		os.Exit(1)
-	}
-
 	cache, err := redis.New(ctx, cfg.Redis)
 	if err != nil {
 		slog.Error("error initializing redis connection", "error", err)

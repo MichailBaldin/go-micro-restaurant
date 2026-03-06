@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS orders (
     id BIGSERIAL PRIMARY KEY,
     user_id BIGINT NOT NULL REFERENCES users (id) ON DELETE RESTRICT,
-    menu_id BIGINT NOT NULL,
+    menu_id BIGINT NOT NULL REFERENCES menus (id) ON DELETE RESTRICT,
     status TEXT NOT NULL,
     total_amount NUMERIC(12, 2) NOT NULL CHECK (total_amount >= 0),
     paid_amount NUMERIC(12, 2) NOT NULL CHECK (paid_amount >= 0),

@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS items (
     id BIGSERIAL PRIMARY KEY,
-    category_id BIGINT NOT NULL,
+    category_id BIGINT NOT NULL REFERENCES item_categories (id) ON DELETE RESTRICT,
     name TEXT NOT NULL,
     description TEXT NOT NULL DEFAULT '',
     price NUMERIC(12, 2) NOT NULL CHECK (price >= 0),

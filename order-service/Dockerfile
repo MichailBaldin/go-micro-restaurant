@@ -19,4 +19,3 @@ COPY --from=build /out/order-service /app/order-service
 COPY --from=build /out/outbox-publisher /app/outbox-publisher
 COPY --from=build /out/cook-consumer /app/cook-consumer
 
-ENTRYPOINT ["/app/order-service"]

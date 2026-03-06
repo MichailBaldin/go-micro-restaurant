@@ -35,11 +35,6 @@ func main() {
 	}
 	defer db.Close()
 
-	if err := db.Migrate(); err != nil {
-		slog.Error("error migrating database", "error", err)
-		os.Exit(1)
-	}
-
 	outboxRepo := repository.NewOutboxRepository(db)
 	kcfg := kafka.NewConfig(cfg.Kafka.Brokers, cfg.Kafka.CookTasksTopic, cfg.Kafka.CookDoneTopic, cfg.Kafka.GroupID)
 

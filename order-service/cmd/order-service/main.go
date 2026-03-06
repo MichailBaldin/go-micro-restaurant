@@ -46,13 +46,14 @@ func main() {
 
 	slog.Info("successfully connected to the database", "db", cfg.DB.Connection)
 
-	err = db.Migrate()
-	if err != nil {
-		slog.Error("error migrating database", "error", err)
-		os.Exit(1)
+	if cfg.App.RunMigrations {
+		err = db.Migrate()
+		if err != nil {
+			slog.Error("error migrating database", "error", err)
+			os.Exit(1)
+		}
+		slog.Info("successfully migrated the database")
 	}
-
-	slog.Info("successfully migrated the database")
 
 	cache, err := redis.New(ctx, cfg.Redis)
 	if err != nil {

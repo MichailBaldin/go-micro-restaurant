@@ -17,9 +17,10 @@ type (
 	}
 
 	App struct {
-		Name       string
-		Env        string
-		DebugLevel string
+		Name          string
+		Env           string
+		DebugLevel    string
+		RunMigrations bool
 	}
 
 	HTTP struct {
@@ -59,9 +60,10 @@ func New() (*Container, error) {
 	}
 
 	app := &App{
-		Name:       os.Getenv("ORDER_NAME"),
-		Env:        os.Getenv("ORDER_ENV"),
-		DebugLevel: os.Getenv("ORDER_DEBUG_LEVEL"),
+		Name:          os.Getenv("ORDER_NAME"),
+		Env:           os.Getenv("ORDER_ENV"),
+		DebugLevel:    os.Getenv("ORDER_DEBUG_LEVEL"),
+		RunMigrations: os.Getenv("RUN_MIGRATIONS") == "true",
 	}
 
 	httpCfg := &HTTP{
