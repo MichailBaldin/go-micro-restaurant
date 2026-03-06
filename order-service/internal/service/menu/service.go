@@ -76,6 +76,25 @@ func (s *Service) GetActiveMenu(ctx context.Context, kind domain.MenuKind, subki
 	return res, nil
 }
 
+func (s *Service) GetMenuByID(ctx context.Context, id uint64) (MenuRowDTO, error) {
+	menu, err := s.menu.GetByID(ctx, id)
+	if err != nil {
+		return MenuRowDTO{}, service.NormalizeNotFound(err)
+	}
+	if menu == nil {
+		return MenuRowDTO{}, service.ErrNotFound
+	}
+	return MenuRowDTO{
+		ID:        menu.ID,
+		Kind:      menu.Kind,
+		Subkind:   menu.Subkind,
+		Name:      menu.Name,
+		IsActive:  menu.IsActive,
+		CreatedAt: menu.CreatedAt,
+		UpdatedAt: menu.UpdatedAt,
+	}, nil
+}
+
 func (s *Service) ListMenus(ctx context.Context, offset, limit int) ([]MenuRowDTO, error) {
 	menus, err := s.menu.List(ctx, offset, limit)
 	if err != nil {
@@ -116,7 +135,7 @@ func (s *Service) CreateMenu(ctx context.Context, cmd CreateMenuCmd) (uint64, er
 func (s *Service) UpdateMenu(ctx context.Context, id uint64, patch UpdateMenuPatch) error {
 	m, err := s.menu.GetByID(ctx, id)
 	if err != nil {
-		return err
+		return service.NormalizeNotFound(err)
 	}
 	if m == nil {
 		return service.ErrNotFound
@@ -136,6 +155,9 @@ func (s *Service) UpdateMenu(ctx context.Context, id uint64, patch UpdateMenuPat
 }
 
 func (s *Service) ActivateMenu(ctx context.Context, id uint64) error {
+	if _, err := s.menu.GetByID(ctx, id); err != nil {
+		return service.NormalizeNotFound(err)
+	}
 	return s.menu.Activate(ctx, id)
 }
 
