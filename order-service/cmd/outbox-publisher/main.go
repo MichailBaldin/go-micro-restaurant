@@ -2,8 +2,11 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"order-service/internal/config"
@@ -22,7 +25,8 @@ func main() {
 
 	logger.Set(cfg.App)
 
-	ctx := context.Background()
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 
 	db, err := postgres.New(ctx, cfg.DB)
 	if err != nil {
@@ -49,7 +53,7 @@ func main() {
 	}
 	defer pub.Close()
 
-	if err := pub.Run(ctx); err != nil && err != context.Canceled {
+	if err := pub.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
 		slog.Error("outbox publisher stopped", "error", err)
 		os.Exit(1)
 	}
