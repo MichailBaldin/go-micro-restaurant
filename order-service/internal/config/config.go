@@ -11,6 +11,7 @@ type (
 		App   *App
 		DB    *Postgres
 		Redis *Redis
+		Kafka *Kafka
 	}
 
 	App struct {
@@ -31,6 +32,13 @@ type (
 	Redis struct {
 		Addr     string
 		Password string
+	}
+
+	Kafka struct {
+		Brokers        string
+		CookTasksTopic string
+		CookDoneTopic  string
+		GroupID        string
 	}
 )
 
@@ -61,9 +69,17 @@ func New() (*Container, error) {
 		Password: os.Getenv("REDIS_PASSWORD"),
 	}
 
+	kafka := &Kafka{
+		Brokers:        os.Getenv("KAFKA_BROKERS"),
+		CookTasksTopic: os.Getenv("KAFKA_COOK_TASKS_TOPIC"),
+		CookDoneTopic:  os.Getenv("KAFKA_COOK_DONE_TOPIC"),
+		GroupID:        os.Getenv("KAFKA_GROUP_ID"),
+	}
+
 	return &Container{
 		App:   app,
 		DB:    postgres,
 		Redis: redis,
+		Kafka: kafka,
 	}, nil
 }
