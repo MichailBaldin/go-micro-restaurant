@@ -55,7 +55,7 @@ func NewRouter(
 				admin.GET("/menus/:id", menuHandler.GetByID)
 				admin.POST("/menus", menuHandler.Create)
 				admin.PATCH("/menus/:id", menuHandler.Update)
-				admin.POST("/menus/:id/activate", menuHandler.activate)
+				admin.POST("/menus/:id/activate", menuHandler.Activate)
 				admin.PUT("/menus/:menu_id/items/:item_id", menuHandler.UpsertItem)
 			}
 			if itemHandler != nil {

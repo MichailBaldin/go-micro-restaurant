@@ -76,6 +76,25 @@ func (s *Service) GetActiveMenu(ctx context.Context, kind domain.MenuKind, subki
 	return res, nil
 }
 
+func (s *Service) GetMenuByID(ctx context.Context, id uint64) (MenuRowDTO, error) {
+	menu, err := s.menu.GetByID(ctx, id)
+	if err != nil {
+		return MenuRowDTO{}, service.NormalizeNotFound(err)
+	}
+	if menu == nil {
+		return MenuRowDTO{}, service.ErrNotFound
+	}
+	return MenuRowDTO{
+		ID:        menu.ID,
+		Kind:      menu.Kind,
+		Subkind:   menu.Subkind,
+		Name:      menu.Name,
+		IsActive:  menu.IsActive,
+		CreatedAt: menu.CreatedAt,
+		UpdatedAt: menu.UpdatedAt,
+	}, nil
+}
+
 func (s *Service) ListMenus(ctx context.Context, offset, limit int) ([]MenuRowDTO, error) {
 	menus, err := s.menu.List(ctx, offset, limit)
 	if err != nil {
