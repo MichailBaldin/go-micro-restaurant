@@ -9,6 +9,8 @@ import (
 type (
 	Container struct {
 		App   *App
+		HTTP  *HTTP
+		Admin *Admin
 		DB    *Postgres
 		Redis *Redis
 		Kafka *Kafka
@@ -18,6 +20,15 @@ type (
 		Name       string
 		Env        string
 		DebugLevel string
+	}
+
+	HTTP struct {
+		Addr string
+	}
+
+	Admin struct {
+		ShutdownToken   string
+		ShutdownTimeout string
 	}
 
 	Postgres struct {
@@ -55,6 +66,15 @@ func New() (*Container, error) {
 		DebugLevel: os.Getenv("ORDER_DEBUG_LEVEL"),
 	}
 
+	httpCfg := &HTTP{
+		Addr: os.Getenv("HTTP_ADDR"),
+	}
+
+	admin := &Admin{
+		ShutdownToken:   os.Getenv("SHUTDOWN_TOKEN"),
+		ShutdownTimeout: os.Getenv("SHUTDOWN_TIMEOUT"),
+	}
+
 	postgres := &Postgres{
 		Connection: os.Getenv("POSTGRES_CONNECTION"),
 		Host:       os.Getenv("POSTGRES_HOST"),
@@ -78,6 +98,8 @@ func New() (*Container, error) {
 
 	return &Container{
 		App:   app,
+		HTTP:  httpCfg,
+		Admin: admin,
 		DB:    postgres,
 		Redis: redis,
 		Kafka: kafka,
