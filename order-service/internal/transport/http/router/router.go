@@ -4,6 +4,7 @@ import (
 	"log/slog"
 
 	"order-service/internal/config"
+	"order-service/internal/transport/http/handlers"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -16,7 +17,11 @@ type Router struct {
 func NewRouter(
 	cfg *config.Container,
 	logger *slog.Logger,
-	// handlers
+	menuHandler *handlers.MenuHandler,
+	orderHandler *handlers.OrderHandler,
+	itemHandler *handlers.ItemHandler,
+	healthHandler *handlers.HealthHandler,
+	adminHandler *handlers.AdminHandler,
 ) (*Router, error) {
 	if cfg.App.Env == "production" {
 		gin.SetMode(gin.ReleaseMode)
