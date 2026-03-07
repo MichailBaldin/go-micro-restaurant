@@ -111,7 +111,7 @@ func (r *CookTaskRepository) Acquire(ctx context.Context, req domain.CookTaskReq
 	return shouldProcess, nil
 }
 
-func (r *CookTaskRepository) MardDone(ctx context.Context, orderItemID uint64, finishedAt time.Time) error {
+func (r *CookTaskRepository) MarkDone(ctx context.Context, orderItemID uint64, finishedAt time.Time) error {
 	sql, args, err := r.db.QueryBuilder.
 		Update("cook_tasks").
 		Set("status", string(domain.CookTaskStatusDone)).
