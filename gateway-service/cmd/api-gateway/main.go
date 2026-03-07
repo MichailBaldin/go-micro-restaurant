@@ -12,6 +12,7 @@ import (
 	"gateway-service/internal/clients"
 	"gateway-service/internal/config"
 	"gateway-service/internal/monitor"
+	"gateway-service/internal/monitoring"
 	"gateway-service/internal/paseto"
 	"gateway-service/internal/proxy"
 	"gateway-service/internal/transport/http/handlers"
@@ -69,6 +70,8 @@ func main() {
 		os.Exit(1)
 	}
 
+	metrics := monitoring.New()
+
 	shutdownCh := make(chan struct{}, 1)
 	adminHandler := handlers.NewAdminHandler(cfg.Admin.ShutdownToken, func() {
 		select {
@@ -77,7 +80,7 @@ func main() {
 		}
 	})
 
-	r, err := router.NewRouter(cfg, slog.Default(), tokenSvc, handlers.NewHealthHandler(services, cfg.Monitor.CheckTimeout), adminHandler, ssoProxy, orderProxy)
+	r, err := router.NewRouter(cfg, slog.Default(), tokenSvc, handlers.NewHealthHandler(services, cfg.Monitor.CheckTimeout), adminHandler, ssoProxy, orderProxy, metrics)
 	if err != nil {
 		slog.Error("error initializing router", "error", err)
 		os.Exit(1)
