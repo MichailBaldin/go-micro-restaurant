@@ -15,6 +15,10 @@ scrape_configs:
     static_configs:
       - targets: ["order-service:8082"]
 
+  - job_name: kitchen-service
+    static_configs:
+      - targets: ["kitchen-service:8083"]
+
   - job_name: "prometheus"
     static_configs:
       - targets: ["prometheus:9090"]

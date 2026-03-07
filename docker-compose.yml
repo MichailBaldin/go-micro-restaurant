@@ -250,6 +250,55 @@ services:
       - "3000:3000"
     restart: unless-stopped
 
+  kitchen-service:
+  build:
+    context: ./kitchen-service
+  depends_on:
+    kitchen-postgres:
+      condition: service_healthy
+    redpanda:
+      condition: service_healthy
+    redpanda-init-cook-done:
+      condition: service_completed_successfully
+  environment:
+    KITCHEN_NAME: "kitchen-service"
+    KITCHEN_ENV: "production"
+    KITCHEN_DEBUG_LEVEL: "debug"
+    KITCHEN_HTTP_ADDR: ":8083"
+    KITCHEN_WORKERS: "4"
+    POSTGRES_CONNECTION: "postgres"
+    POSTGRES_HOST: "kitchen-postgres"
+    POSTGRES_PORT: "5432"
+    POSTGRES_NAME: "postgres"
+    POSTGRES_USER: "postgres"
+    POSTGRES_PASSWORD: "postgres"
+    KAFKA_BROKERS: "redpanda:9092"
+    KAFKA_COOK_TASKS_TOPIC: "cook.tasks"
+    KAFKA_COOK_DONE_TOPIC: "cook.done"
+    KAFKA_GROUP_ID: "kitchen-service"
+    RUN_MIGRATIONS: "true"
+  healthcheck:
+    test: [ "CMD-SHELL", "wget -qO- http://127.0.0.1:8083/healthz >/dev/null 2>&1 || exit 1" ]
+    interval: 10s
+    timeout: 5s
+    retries: 5
+  restart: unless-stopped
+  stop_grace_period: 20s
+
+kitchen-postgres:
+  image: postgres:16-alpine
+  environment:
+    POSTGRES_USER: "postgres"
+    POSTGRES_PASSWORD: "postgres"
+    POSTGRES_DB: "postgres"
+  volumes:
+    - kitchen-postgres:/var/lib/postgresql/data
+  healthcheck:
+    test: [ "CMD-SHELL", "pg_isready -d postgres -U postgres" ]
+    interval: 10s
+    timeout: 5s
+    retries: 5
+
 volumes:
   sso-postgres:
     driver: local
@@ -262,4 +311,6 @@ volumes:
   prometheus-data:
     driver: local
   grafana-data:
+    driver: local
+  kitchen-postgres:
     driver: local
