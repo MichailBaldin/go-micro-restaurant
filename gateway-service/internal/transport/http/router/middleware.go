@@ -102,7 +102,7 @@ func accessLogMiddleware(logger *slog.Logger) gin.HandlerFunc {
 
 func isProbePath(path string) bool {
 	switch path {
-	case "/healthz", "/livez", "/readyz":
+	case "/healthz", "/livez", "/readyz", "/metrics":
 		return true
 	default:
 		return false

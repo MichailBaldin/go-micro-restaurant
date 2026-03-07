@@ -1,11 +1,13 @@
 package router
 
 import (
-	"gateway-service/internal/auth"
-	"gateway-service/internal/config"
-	"gateway-service/internal/transport/http/handlers"
 	"log/slog"
 	"net/http/httputil"
+
+	"gateway-service/internal/auth"
+	"gateway-service/internal/config"
+	"gateway-service/internal/monitoring"
+	"gateway-service/internal/transport/http/handlers"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -23,6 +25,7 @@ func NewRouter(
 	adminHandler *handlers.AdminHandler,
 	ssoProxy,
 	orderProxy *httputil.ReverseProxy,
+	metrics *monitoring.Metrics,
 ) (*Router, error) {
 	if cfg.App.Env == "production" {
 		gin.SetMode(gin.ReleaseMode)
@@ -42,10 +45,12 @@ func NewRouter(
 		gin.Recovery(),
 		cors.New(corsCfg),
 		requestIDMiddleware(),
+		metrics.Middleware(),
 		accessLogMiddleware(logger),
 	)
 
 	r.GET("/healthz", healthHandler.Check)
+	r.GET("/metrics", gin.WrapH(metrics.Handler()))
 	r.POST("/admin/shutdown", adminHandler.Shutdown)
 
 	sso := r.Group("/api/v1/sso")
