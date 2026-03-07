@@ -16,6 +16,7 @@ import (
 	"sso-service/internal/infra/repository/postgres"
 	"sso-service/internal/infra/repository/transport/http/handlers"
 	"sso-service/internal/infra/repository/transport/http/router"
+	"sso-service/internal/monitoring"
 	"sso-service/internal/service"
 	"sso-service/pkg/logger"
 )
@@ -89,7 +90,9 @@ func main() {
 
 	healthHandler := handlers.NewHealthHandler(db, cache)
 
-	r, err := router.NewRouter(cfg, slog.Default(), token, userHandler, authHandler, healthHandler, adminHandler)
+	metrics := monitoring.New()
+
+	r, err := router.NewRouter(cfg, slog.Default(), token, userHandler, authHandler, healthHandler, adminHandler, metrics)
 	if err != nil {
 		slog.Error("error initializing router", "error", err)
 		os.Exit(1)
