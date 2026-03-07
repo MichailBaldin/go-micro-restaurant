@@ -20,6 +20,7 @@ type (
 		DebugLevel    string
 		RunMigrations bool
 		Workers       int
+		HTTPAddr      string
 	}
 
 	Postgres struct {
@@ -58,6 +59,7 @@ func New() (*Container, error) {
 			DebugLevel:    os.Getenv("KITCHEN_DEBUG_LEVEL"),
 			RunMigrations: os.Getenv("RUN_MIGRATIONS") == "true",
 			Workers:       workers,
+			HTTPAddr:      os.Getenv("KITCHEN_HTTP_ADDR"),
 		},
 
 		DB: &Postgres{

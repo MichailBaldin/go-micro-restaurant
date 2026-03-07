@@ -7,11 +7,14 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"kitchen-service/internal/config"
+	"kitchen-service/internal/monitoring"
 	"kitchen-service/internal/service"
 	"kitchen-service/internal/storage/postgres"
 	"kitchen-service/internal/storage/postgres/repository"
+	"kitchen-service/internal/transport/http"
 	"kitchen-service/internal/transport/kafka"
 	"kitchen-service/pkg/logger"
 )
@@ -42,6 +45,15 @@ func main() {
 		}
 	}
 
+	metrics := monitoring.New()
+	httpServer := http.New(cfg.App.HTTPAddr, metrics.Handler())
+	go func() {
+		if err := httpServer.Run(); err != nil {
+			slog.Error("http server stopped", "error", err)
+			stop()
+		}
+	}()
+
 	kcfg := kafka.NewConfig(cfg.Kafka.Brokers, cfg.Kafka.CookTasksTopic, cfg.Kafka.CookDoneTopic, cfg.Kafka.GroupID)
 	producer, err := kafka.NewDoneProducer(kcfg)
 	if err != nil {
@@ -51,7 +63,7 @@ func main() {
 	defer producer.Close()
 
 	repo := repository.NewCookTaskRepository(db)
-	svc := service.New(repo, producer)
+	svc := service.New(repo, producer, metrics)
 
 	consumer, err := kafka.NewCookTaskConsumer(slog.Default(), kcfg, cfg.App.Workers, svc)
 	if err != nil {
@@ -63,5 +75,11 @@ func main() {
 	if err := consumer.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
 		slog.Error("cook task consumer stopped", "error", err)
 		os.Exit(1)
+	}
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := httpServer.Shutdown(shutdownCtx); err != nil {
+		slog.Error("http server shutdown failed", "error", err)
 	}
 }
