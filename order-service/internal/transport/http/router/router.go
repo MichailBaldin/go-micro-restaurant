@@ -4,6 +4,7 @@ import (
 	"log/slog"
 
 	"order-service/internal/config"
+	"order-service/internal/monitoring"
 	"order-service/internal/transport/http/handlers"
 
 	"github.com/gin-contrib/cors"
@@ -22,6 +23,7 @@ func NewRouter(
 	itemHandler *handlers.ItemHandler,
 	healthHandler *handlers.HealthHandler,
 	adminHandler *handlers.AdminHandler,
+	metrics *monitoring.Metrics,
 ) (*Router, error) {
 	if cfg.App.Env == "production" {
 		gin.SetMode(gin.ReleaseMode)
@@ -36,12 +38,14 @@ func NewRouter(
 		gin.Recovery(),
 		cors.New(corsCfg),
 		requestIDMiddleware(),
+		metrics.Middleware(),
 		accessLogMiddleware(logger),
 	)
 
 	if healthHandler != nil {
 		r.GET("/healthz", healthHandler.Check)
 	}
+	r.GET("/metrics", gin.WrapH(metrics.Handler()))
 	if adminHandler != nil {
 		r.POST("/admin/shutdown", adminHandler.Shutdown)
 	}

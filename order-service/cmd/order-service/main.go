@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"order-service/internal/config"
+	"order-service/internal/monitoring"
 	"order-service/internal/service/items"
 	"order-service/internal/service/menu"
 	"order-service/internal/service/orders"
@@ -68,6 +69,7 @@ func main() {
 	orderHandler := handlers.NewOrderHandler(services.Orders)
 	itemHandler := handlers.NewItemHandler(services.Items)
 	healthHandler := handlers.NewHealthHandler(db, cache)
+	metrics := monitoring.New()
 
 	shutdownCh := make(chan struct{}, 1)
 	adminHandler := handlers.NewAdminHandler(cfg.Admin.ShutdownToken, func() {
@@ -77,7 +79,7 @@ func main() {
 		}
 	})
 
-	r, err := router.NewRouter(cfg, slog.Default(), menuHandler, orderHandler, itemHandler, healthHandler, adminHandler)
+	r, err := router.NewRouter(cfg, slog.Default(), menuHandler, orderHandler, itemHandler, healthHandler, adminHandler, metrics)
 	if err != nil {
 		slog.Error("error initializing router", "error", err)
 		os.Exit(1)
