@@ -6,6 +6,7 @@ import (
 	"sso-service/internal/auth"
 	"sso-service/internal/config"
 	"sso-service/internal/infra/repository/transport/http/handlers"
+	"sso-service/internal/monitoring"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -27,6 +28,7 @@ func NewRouter(
 	authHandler *handlers.AuthHandler,
 	healthHandler *handlers.HealthHandler,
 	adminHandler *handlers.AdminHandler,
+	metrics *monitoring.Metrics,
 ) (*Router, error) {
 	if cfg.App.Env == "production" {
 		gin.SetMode(gin.ReleaseMode)
@@ -41,12 +43,15 @@ func NewRouter(
 		gin.Recovery(),
 		cors.New(ginConfig),
 		requestIDMiddleware(),
+		metrics.Middleware(),
 		accessLogMiddleware(logger),
 	)
 
 	if healthHandler != nil {
 		router.GET("/healthz", healthHandler.Check)
 	}
+
+	router.GET("/metrics", gin.WrapH(metrics.Handler()))
 
 	v, ok := binding.Validator.Engine().(*validator.Validate)
 	if ok {
