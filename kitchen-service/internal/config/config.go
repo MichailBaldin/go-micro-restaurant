@@ -9,8 +9,9 @@ import (
 
 type (
 	Container struct {
-		App *App
-		DB  *Postgres
+		App   *App
+		DB    *Postgres
+		Kafka *Kafka
 	}
 
 	App struct {
@@ -28,6 +29,13 @@ type (
 		User       string
 		Password   string
 		Name       string
+	}
+
+	Kafka struct {
+		Brokers        string
+		CookTasksTopic string
+		CookDoneTopic  string
+		GroupID        string
 	}
 )
 
@@ -59,6 +67,13 @@ func New() (*Container, error) {
 			User:       os.Getenv("POSTGRES_USER"),
 			Password:   os.Getenv("POSTGRES_PASSWORD"),
 			Name:       os.Getenv("POSTGRES_NAME"),
+		},
+
+		Kafka: &Kafka{
+			Brokers:        os.Getenv("KAFKA_BROKERS"),
+			CookTasksTopic: os.Getenv("KAFKA_COOK_TASKS_TOPIC"),
+			CookDoneTopic:  os.Getenv("KAFKA_COOK_DONE_TOPIC"),
+			GroupID:        os.Getenv("KAFKA_GROUP_ID"),
 		},
 	}, nil
 }
