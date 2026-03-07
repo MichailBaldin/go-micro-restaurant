@@ -21,19 +21,21 @@ func NewReverseProxy(target string, trimPrefix string) (*httputil.ReverseProxy, 
 				rewrittenPath = "/"
 			}
 
-			outURL := *targetURL
-			outURL.Path = joinURLPath(targetURL.Path, rewrittenPath)
-			outURL.RawQuery = pr.In.URL.RawQuery
+			pr.Out.URL.Scheme = targetURL.Scheme
+			pr.Out.URL.Host = targetURL.Host
+			pr.Out.URL.Path = joinURLPath(targetURL.Path, rewrittenPath)
+			pr.Out.URL.RawPath = pr.Out.URL.Path
+			pr.Out.URL.RawQuery = pr.In.URL.RawQuery
 
-			pr.SetURL(&outURL)
+			// Сохраняем host upstream-сервиса
+			pr.Out.Host = targetURL.Host
+
 			pr.SetXForwarded()
 
-			// Прокидываем request id дальше по цепочке
 			if requestID := pr.In.Header.Get("X-Request-ID"); requestID != "" {
 				pr.Out.Header.Set("X-Request-ID", requestID)
 			}
 
-			// Сохраняем исходный host для диагностики
 			if host := pr.In.Host; host != "" {
 				pr.Out.Header.Set("X-Forwarded-Host", host)
 			}
