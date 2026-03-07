@@ -62,6 +62,8 @@ services:
       POSTGRES_USER: "postgres"
       POSTGRES_PASSWORD: "postgres"
       POSTGRES_DB: "postgres"
+    ports:
+      - "5433:5432"
     volumes:
       - sso-postgres:/var/lib/postgresql/data
     healthcheck:
@@ -72,6 +74,8 @@ services:
 
   sso-redis:
     image: redis:7-alpine
+    ports:
+      - "6380:6379"
     volumes:
       - sso-redis:/data
     healthcheck:
@@ -161,12 +165,59 @@ services:
     restart: unless-stopped
     stop_grace_period: 20s
 
+  kitchen-service:
+    build:
+      context: ./kitchen-service
+    depends_on:
+      kitchen-postgres:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      redpanda-init-cook-done:
+        condition: service_completed_successfully
+    environment:
+      KITCHEN_NAME: "kitchen-service"
+      KITCHEN_ENV: "production"
+      KITCHEN_DEBUG_LEVEL: "debug"
+      KITCHEN_WORKERS: "4"
+      RUN_MIGRATIONS: "true"
+      POSTGRES_CONNECTION: "postgres"
+      POSTGRES_HOST: "kitchen-postgres"
+      POSTGRES_PORT: "5432"
+      POSTGRES_NAME: "postgres"
+      POSTGRES_USER: "postgres"
+      POSTGRES_PASSWORD: "postgres"
+      KAFKA_BROKERS: "redpanda:9092"
+      KAFKA_COOK_TASKS_TOPIC: "cook.tasks"
+      KAFKA_COOK_DONE_TOPIC: "cook.done"
+      KAFKA_GROUP_ID: "kitchen-service"
+    restart: unless-stopped
+    stop_grace_period: 20s
+
+  kitchen-postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: "postgres"
+      POSTGRES_PASSWORD: "postgres"
+      POSTGRES_DB: "postgres"
+    ports:
+      - "5435:5432"
+    volumes:
+      - kitchen-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -d postgres -U postgres" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   order-postgres:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: "postgres"
       POSTGRES_PASSWORD: "postgres"
       POSTGRES_DB: "postgres"
+    ports:
+      - "5434:5432"
     volumes:
       - order-postgres:/var/lib/postgresql/data
     healthcheck:
@@ -177,6 +228,8 @@ services:
 
   order-redis:
     image: redis:7-alpine
+    ports:
+      - "6381:6379"
     volumes:
       - order-redis:/data
     healthcheck:
@@ -204,6 +257,8 @@ services:
       - PLAINTEXT://0.0.0.0:9092
       - --advertise-kafka-addr
       - PLAINTEXT://redpanda:9092
+    ports:
+      - "9092:9092"
     healthcheck:
       test: [ "CMD-SHELL", "rpk cluster info --brokers=127.0.0.1:9092 >/dev/null 2>&1" ]
       interval: 10s
@@ -232,4 +287,6 @@ volumes:
   order-postgres:
     driver: local
   order-redis:
+    driver: local
+  kitchen-postgres:
     driver: local
