@@ -1,12 +1,11 @@
 package router
 
 import (
-	"log/slog"
-	"net/http/httputil"
-
 	"gateway-service/internal/auth"
 	"gateway-service/internal/config"
 	"gateway-service/internal/transport/http/handlers"
+	"log/slog"
+	"net/http/httputil"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -32,14 +31,19 @@ func NewRouter(cfg *config.Container, logger *slog.Logger, tokenSvc auth.TokenSe
 	r.POST("/admin/shutdown", adminHandler.Shutdown)
 
 	// SSO passthrough.
-	r.Any("/v1/auth/*path", gin.WrapH(ssoProxy))
-	r.Any("/v1/users", gin.WrapH(ssoProxy))
-	r.Any("/v1/users/*path", gin.WrapH(ssoProxy))
+	sso := r.Group("/api/v1/sso")
+	{
+		sso.Any("/v1/auth/*path", gin.WrapH(ssoProxy))
+		sso.Any("/v1/auth", gin.WrapH(ssoProxy))
+
+		sso.Any("/v1/users", gin.WrapH(ssoProxy))
+		sso.Any("/v1/users/*path", gin.WrapH(ssoProxy))
+	}
 
 	// Public order endpoint.
-	r.Any("/menu", gin.WrapH(orderProxy))
+	r.Any("/api/v1/order/menu", gin.WrapH(orderProxy))
 
-	order := r.Group("/")
+	order := r.Group("/api/v1/order")
 	order.Use(orderAuthBridge(tokenSvc), proxyErrorMiddleware())
 	{
 		order.Any("/orders", gin.WrapH(orderProxy))
