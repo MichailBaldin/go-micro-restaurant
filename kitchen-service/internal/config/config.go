@@ -10,6 +10,7 @@ import (
 type (
 	Container struct {
 		App *App
+		DB  *Postgres
 	}
 
 	App struct {
@@ -18,6 +19,15 @@ type (
 		DebugLevel    string
 		RunMigrations bool
 		Workers       int
+	}
+
+	Postgres struct {
+		Connection string
+		Host       string
+		Port       string
+		User       string
+		Password   string
+		Name       string
 	}
 )
 
@@ -40,6 +50,15 @@ func New() (*Container, error) {
 			DebugLevel:    os.Getenv("KITCHEN_DEBUG_LEVEL"),
 			RunMigrations: os.Getenv("RUN_MIGRATIONS") == "true",
 			Workers:       workers,
+		},
+
+		DB: &Postgres{
+			Connection: os.Getenv("POSTGRES_CONNECTION"),
+			Host:       os.Getenv("POSTGRES_HOST"),
+			Port:       os.Getenv("POSTGRES_PORT"),
+			User:       os.Getenv("POSTGRES_USER"),
+			Password:   os.Getenv("POSTGRES_PASSWORD"),
+			Name:       os.Getenv("POSTGRES_NAME"),
 		},
 	}, nil
 }
