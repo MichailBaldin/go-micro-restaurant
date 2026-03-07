@@ -1,0 +1,235 @@
+services:
+  api-gateway:
+    build:
+      context: ./gateway-service
+    depends_on:
+      sso-service:
+        condition: service_healthy
+      order-service:
+        condition: service_healthy
+    environment:
+      GATEWAY_NAME: "api-gateway"
+      GATEWAY_ENV: "production"
+      HTTP_ADDR: ":8080"
+      SSO_BASE_URL: "http://sso-service:8081"
+      ORDER_BASE_URL: "http://order-service:8082"
+      TOKEN_SECRET: "${TOKEN_SECRET}"
+      SHUTDOWN_TOKEN: "${SHUTDOWN_TOKEN}"
+      SHUTDOWN_TIMEOUT: "10s"
+      MONITOR_CHECK_INTERVAL: "5s"
+      MONITOR_CHECK_TIMEOUT: "1500ms"
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+    stop_grace_period: 20s
+
+  sso-service:
+    build:
+      context: ./sso-service
+    depends_on:
+      sso-postgres:
+        condition: service_healthy
+      sso-redis:
+        condition: service_healthy
+    environment:
+      SSO_NAME: "sso-service"
+      SSO_ENV: "production"
+      POSTGRES_CONNECTION: "postgres"
+      POSTGRES_HOST: "sso-postgres"
+      POSTGRES_PORT: "5432"
+      POSTGRES_NAME: "postgres"
+      POSTGRES_USER: "postgres"
+      POSTGRES_PASSWORD: "postgres"
+      REDIS_ADDR: "sso-redis:6379"
+      REDIS_PASSWORD: ""
+      ACCESS_TOKEN_DURATION: "5m"
+      REFRESH_TOKEN_DURATION: "15m"
+      TOKEN_SECRET: "${TOKEN_SECRET}"
+      HTTP_ADDR: ":8081"
+      SHUTDOWN_TOKEN: "${SHUTDOWN_TOKEN}"
+      SHUTDOWN_TIMEOUT: "10s"
+    healthcheck:
+      test: [ "CMD-SHELL", "wget -qO- http://127.0.0.1:8081/healthz >/dev/null 2>&1 || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    stop_grace_period: 20s
+
+  sso-postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: "postgres"
+      POSTGRES_PASSWORD: "postgres"
+      POSTGRES_DB: "postgres"
+    volumes:
+      - sso-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -d postgres -U postgres" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  sso-redis:
+    image: redis:7-alpine
+    volumes:
+      - sso-redis:/data
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  order-service:
+    build:
+      context: ./order-service
+    entrypoint: [ "/app/order-service" ]
+    depends_on:
+      order-postgres:
+        condition: service_healthy
+      order-redis:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      redpanda-init-cook-done:
+        condition: service_completed_successfully
+    environment: &order-env
+      ORDER_NAME: "order-service"
+      ORDER_ENV: "production"
+      ORDER_DEBUG_LEVEL: "debug"
+      POSTGRES_CONNECTION: "postgres"
+      POSTGRES_HOST: "order-postgres"
+      POSTGRES_PORT: "5432"
+      POSTGRES_NAME: "postgres"
+      POSTGRES_USER: "postgres"
+      POSTGRES_PASSWORD: "postgres"
+      REDIS_ADDR: "order-redis:6379"
+      REDIS_PASSWORD: ""
+      KAFKA_BROKERS: "redpanda:9092"
+      KAFKA_COOK_TASKS_TOPIC: "cook.tasks"
+      KAFKA_COOK_DONE_TOPIC: "cook.done"
+      KAFKA_GROUP_ID: "order-service"
+      HTTP_ADDR: ":8082"
+      SHUTDOWN_TOKEN: "${SHUTDOWN_TOKEN}"
+      SHUTDOWN_TIMEOUT: "10s"
+      RUN_MIGRATIONS: "true"
+    healthcheck:
+      test: [ "CMD-SHELL", "wget -qO- http://127.0.0.1:8082/healthz >/dev/null 2>&1 || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    stop_grace_period: 20s
+
+  outbox-publisher:
+    build:
+      context: ./order-service
+    entrypoint: [ "/app/outbox-publisher" ]
+    depends_on:
+      order-service:
+        condition: service_healthy
+      order-postgres:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      redpanda-init-cook-done:
+        condition: service_completed_successfully
+    environment:
+      <<: *order-env
+      RUN_MIGRATIONS: "false"
+    restart: unless-stopped
+    stop_grace_period: 20s
+
+  cook-consumer:
+    build:
+      context: ./order-service
+    entrypoint: [ "/app/cook-consumer" ]
+    depends_on:
+      order-service:
+        condition: service_healthy
+      order-postgres:
+        condition: service_healthy
+      order-redis:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      redpanda-init-cook-done:
+        condition: service_completed_successfully
+    environment:
+      <<: *order-env
+      RUN_MIGRATIONS: "false"
+    restart: unless-stopped
+    stop_grace_period: 20s
+
+  order-postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: "postgres"
+      POSTGRES_PASSWORD: "postgres"
+      POSTGRES_DB: "postgres"
+    volumes:
+      - order-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -d postgres -U postgres" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  order-redis:
+    image: redis:7-alpine
+    volumes:
+      - order-redis:/data
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v25.2.9
+    command:
+      - redpanda
+      - start
+      - --overprovisioned
+      - --smp
+      - "1"
+      - --memory
+      - "512M"
+      - --reserve-memory
+      - "0M"
+      - --node-id
+      - "0"
+      - --check=false
+      - --kafka-addr
+      - PLAINTEXT://0.0.0.0:9092
+      - --advertise-kafka-addr
+      - PLAINTEXT://redpanda:9092
+    healthcheck:
+      test: [ "CMD-SHELL", "rpk cluster info --brokers=127.0.0.1:9092 >/dev/null 2>&1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redpanda-init-cook-tasks:
+    image: docker.redpanda.com/redpandadata/redpanda:v25.2.9
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    entrypoint: [ "rpk", "topic", "create", "cook.tasks", "--brokers", "redpanda:9092", "-p", "1", "-r", "1" ]
+
+  redpanda-init-cook-done:
+    image: docker.redpanda.com/redpandadata/redpanda:v25.2.9
+    depends_on:
+      redpanda-init-cook-tasks:
+        condition: service_completed_successfully
+    entrypoint: [ "rpk", "topic", "create", "cook.done", "--brokers", "redpanda:9092", "-p", "1", "-r", "1" ]
+
+volumes:
+  sso-postgres:
+    driver: local
+  sso-redis:
+    driver: local
+  order-postgres:
+    driver: local
+  order-redis:
+    driver: local
