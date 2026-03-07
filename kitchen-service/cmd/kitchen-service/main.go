@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"kitchen-service/internal/config"
+	"kitchen-service/pkg/logger"
 )
 
 func main() {
@@ -13,4 +14,6 @@ func main() {
 		slog.Error("error loading env variables", "error", err)
 		os.Exit(1)
 	}
+
+	logger.Set(cfg.App)
 }
