@@ -11,7 +11,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"github.com/go-playground/validator/v10"
-	sloggin "github.com/samber/slog-gin"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
 )
@@ -35,10 +34,15 @@ func NewRouter(
 
 	ginConfig := cors.DefaultConfig()
 	ginConfig.AllowAllOrigins = true
-	ginConfig.AddAllowHeaders("Authorization")
+	ginConfig.AddAllowHeaders("Authorization", "X-Request-ID", "X-Shutdown-Token")
 
 	router := gin.New()
-	router.Use(sloggin.New(logger), gin.Recovery(), cors.New(ginConfig))
+	router.Use(
+		gin.Recovery(),
+		cors.New(ginConfig),
+		requestIDMiddleware(),
+		accessLogMiddleware(logger),
+	)
 
 	if healthHandler != nil {
 		router.GET("/healthz", healthHandler.Check)
@@ -78,7 +82,7 @@ func NewRouter(
 	}
 
 	return &Router{
-		router,
+		Engine: router,
 	}, nil
 }
 
