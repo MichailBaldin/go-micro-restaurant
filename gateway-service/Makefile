@@ -2,7 +2,7 @@ SHELL := /bin/bash
 COMPOSE := docker compose
 APP := api-gateway
 
-.PHONY: up down restart logs ps build pull app-shell clean help
+.PHONY: up down restart logs ps build pull app-shell clean swagger help
 
 help:
 	@echo "Targets:"
@@ -15,6 +15,7 @@ help:
 	@echo "  make pull       - pull images"
 	@echo "  make app-shell  - shell into api-gateway container"
 	@echo "  make clean      - remove containers, volumes and orphans"
+	@echo "  make swagger    - generate swagger docs"
 
 up:
 	$(COMPOSE) up -d --build
@@ -42,3 +43,6 @@ app-shell:
 
 clean:
 	$(COMPOSE) down -v --remove-orphans
+
+swagger:
+	swag init -g ./cmd/api-gateway/main.go -o ./docs --parseInternal true

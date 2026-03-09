@@ -1,0 +1,1018 @@
+basePath: /
+definitions:
+  router.accessTokenData:
+    properties:
+      access_token:
+        example: v4.local...
+        type: string
+    type: object
+  router.createItemRequest:
+    properties:
+      category_id:
+        example: 1
+        type: integer
+      description:
+        example: Classic pizza
+        type: string
+      is_active:
+        example: true
+        type: boolean
+      name:
+        example: Margherita
+        type: string
+      prep_time_sec:
+        example: 300
+        type: integer
+      price:
+        example: "12.50"
+        type: string
+    type: object
+  router.createMenuRequest:
+    properties:
+      kind:
+        example: main
+        type: string
+      name:
+        example: Lunch menu
+        type: string
+      subkind:
+        example: default
+        type: string
+    type: object
+  router.createOrderItem:
+    properties:
+      item_id:
+        example: 1
+        type: integer
+      quantity:
+        example: 2
+        type: integer
+    type: object
+  router.createOrderRequest:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/router.createOrderItem'
+        type: array
+      menu_id:
+        example: 1
+        type: integer
+    type: object
+  router.errorResponse:
+    properties:
+      messages:
+        example:
+        - validation error
+        items:
+          type: string
+        type: array
+      success:
+        example: false
+        type: boolean
+    type: object
+  router.idData:
+    properties:
+      id:
+        example: 1
+        type: integer
+    type: object
+  router.loginRequest:
+    properties:
+      email:
+        example: john@example.com
+        type: string
+      password:
+        example: password123
+        type: string
+    type: object
+  router.refreshRequest:
+    properties:
+      refresh_token:
+        example: v4.local...
+        type: string
+    type: object
+  router.registerRequest:
+    properties:
+      email:
+        example: john@example.com
+        type: string
+      name:
+        example: John Doe
+        type: string
+      password:
+        example: password123
+        type: string
+    type: object
+  router.successResponse:
+    properties:
+      data: {}
+      message:
+        example: Success
+        type: string
+      success:
+        example: true
+        type: boolean
+    type: object
+  router.tokenPairData:
+    properties:
+      access_token:
+        example: v4.local...
+        type: string
+      refresh_token:
+        example: v4.local...
+        type: string
+    type: object
+  router.updateItemRequest:
+    properties:
+      category_id:
+        example: 1
+        type: integer
+      description:
+        example: Classic pizza
+        type: string
+      is_active:
+        example: true
+        type: boolean
+      name:
+        example: Margherita
+        type: string
+      prep_time_sec:
+        example: 300
+        type: integer
+      price:
+        example: "12.50"
+        type: string
+    type: object
+  router.updateMenuRequest:
+    properties:
+      kind:
+        example: main
+        type: string
+      name:
+        example: Updated lunch menu
+        type: string
+      subkind:
+        example: default
+        type: string
+    type: object
+  router.userData:
+    properties:
+      created_at:
+        example: "2026-03-09T10:00:00Z"
+        type: string
+      email:
+        example: john@example.com
+        type: string
+      id:
+        example: 1
+        type: integer
+      name:
+        example: John Doe
+        type: string
+      updated_at:
+        example: "2026-03-09T10:00:00Z"
+        type: string
+    type: object
+info:
+  contact: {}
+  description: External API gateway for the restaurant system.
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  title: Restaurant Gateway API
+  version: "1.0"
+paths:
+  /admin/shutdown:
+    post:
+      description: Triggers graceful shutdown when the correct X-Shutdown-Token header
+        is provided.
+      parameters:
+      - description: Shutdown token
+        in: header
+        name: X-Shutdown-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Gracefully stop the gateway
+      tags:
+      - System
+  /api/v1/order/admin/items:
+    get:
+      parameters:
+      - description: Offset
+        in: query
+        name: offset
+        type: integer
+      - description: Limit
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/router.successResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: List items
+      tags:
+      - Admin Items
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Create item request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/router.createItemRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/router.successResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/router.idData'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create item
+      tags:
+      - Admin Items
+  /api/v1/order/admin/items/{id}:
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Update item request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/router.updateItemRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/router.successResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update item
+      tags:
+      - Admin Items
+  /api/v1/order/admin/menus:
+    get:
+      parameters:
+      - description: Offset
+        in: query
+        name: offset
+        type: integer
+      - description: Limit
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/router.successResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: List menus
+      tags:
+      - Admin Menu
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Create menu request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/router.createMenuRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/router.successResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/router.idData'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create menu
+      tags:
+      - Admin Menu
+  /api/v1/order/admin/menus/{id}:
+    get:
+      parameters:
+      - description: Menu ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/router.successResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get menu by id
+      tags:
+      - Admin Menu
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Menu ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Update menu request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/router.updateMenuRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/router.successResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update menu
+      tags:
+      - Admin Menu
+  /api/v1/order/admin/menus/{id}/activate:
+    post:
+      parameters:
+      - description: Menu ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/router.successResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: Activate menu
+      tags:
+      - Admin Menu
+  /api/v1/order/admin/menus/{menu_id}/items/{item_id}:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Menu ID
+        in: path
+        name: menu_id
+        required: true
+        type: integer
+      - description: Item ID
+        in: path
+        name: item_id
+        required: true
+        type: integer
+      - description: Menu item payload
+        in: body
+        name: request
+        required: true
+        schema:
+          additionalProperties: true
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/router.successResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: Attach or update menu item
+      tags:
+      - Admin Menu
+  /api/v1/order/menu:
+    get:
+      parameters:
+      - description: Menu kind
+        in: query
+        name: kind
+        type: string
+      - description: Menu subkind
+        in: query
+        name: subkind
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/router.successResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+      summary: Get active menu
+      tags:
+      - Menu
+  /api/v1/order/orders:
+    get:
+      parameters:
+      - description: Offset
+        in: query
+        name: offset
+        type: integer
+      - description: Limit
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/router.successResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: List my orders
+      tags:
+      - Orders
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Create order request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/router.createOrderRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/router.successResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/router.idData'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create order
+      tags:
+      - Orders
+  /api/v1/order/orders/{id}:
+    get:
+      parameters:
+      - description: Order ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/router.successResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get order by id
+      tags:
+      - Orders
+  /api/v1/sso/v1/auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Proxy endpoint exposed by the gateway for user login.
+      parameters:
+      - description: Login request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/router.loginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/router.successResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/router.tokenPairData'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+      summary: Login user
+      tags:
+      - SSO
+  /api/v1/sso/v1/auth/refresh:
+    post:
+      consumes:
+      - application/json
+      description: Proxy endpoint exposed by the gateway for access token refresh.
+      parameters:
+      - description: Refresh request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/router.refreshRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/router.successResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/router.accessTokenData'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+      summary: Refresh access token
+      tags:
+      - SSO
+  /api/v1/sso/v1/auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Proxy endpoint exposed by the gateway for user registration.
+      parameters:
+      - description: Register request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/router.registerRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/router.successResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/router.tokenPairData'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+      summary: Register a new user
+      tags:
+      - SSO
+  /api/v1/sso/v1/users:
+    get:
+      parameters:
+      - description: Skip
+        in: query
+        name: skip
+        required: true
+        type: integer
+      - description: Limit
+        in: query
+        name: limit
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/router.successResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: List users
+      tags:
+      - Users
+  /api/v1/sso/v1/users/{id}:
+    delete:
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/router.successResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete user
+      tags:
+      - Users
+    get:
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/router.successResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/router.userData'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get user by id
+      tags:
+      - Users
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Update request
+        in: body
+        name: request
+        required: true
+        schema:
+          additionalProperties: true
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/router.successResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/router.userData'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/router.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update user
+      tags:
+      - Users
+  /healthz:
+    get:
+      description: Returns aggregated health status for downstream services connected
+        to the gateway.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Gateway health check
+      tags:
+      - System
+schemes:
+- http
+securityDefinitions:
+  BearerAuth:
+    description: Type "Bearer" followed by a space and the access token.
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

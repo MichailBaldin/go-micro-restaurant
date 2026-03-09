@@ -19,6 +19,15 @@ func NewHealthHandler(services []*clients.ServiceClient, timeout time.Duration) 
 	return &HealthHandler{services: services, timeout: timeout}
 }
 
+// Check godoc
+//
+//	@Summary		Gateway health check
+//	@Description	Returns aggregated health status for downstream services connected to the gateway.
+//	@Tags		System
+//	@Produce	json
+//	@Success		200 {object} map[string]any
+//	@Failure		503 {object} map[string]any
+//	@Router		/healthz [get]
 func (h *HealthHandler) Check(c *gin.Context) {
 	result := gin.H{"status": "ok"}
 	degraded := false
