@@ -20,6 +20,15 @@ func NewHealthHandler(db *postgres.PostgresDB, cache storage.CacheRepository) *H
 	return &HealthHandler{db: db, cache: cache}
 }
 
+// Check godoc
+//
+//	@Summary		Service health check
+//	@Description	Returns health status for database and cache dependencies.
+//	@Tags		System
+//	@Produce	json
+//	@Success		200 {object} map[string]any
+//	@Failure		503 {object} map[string]any
+//	@Router		/healthz [get]
 func (h *HealthHandler) Check(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), time.Second)
 	defer cancel()

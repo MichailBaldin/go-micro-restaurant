@@ -174,6 +174,22 @@ type upsertMenuItemRequest struct {
 	IsAvailable bool            `json:"is_available"`
 }
 
+// UpsertItem godoc
+//
+//	@Summary		Attach or update menu item
+//	@Description	Creates or updates a menu item binding. Admin access only.
+//	@Tags		Menu
+//	@Accept		json
+//	@Produce	json
+//	@Param		menu_id path int true "Menu ID"
+//	@Param		item_id path int true "Item ID"
+//	@Param		request body upsertMenuItemRequest true "Menu item request"
+//	@Success		200 {object} response
+//	@Failure		400 {object} errorResponse
+//	@Failure		401 {object} errorResponse
+//	@Failure		403 {object} errorResponse
+//	@Failure		404 {object} errorResponse
+//	@Router		/admin/menus/{menu_id}/items/{item_id} [put]
 func (h *MenuHandler) UpsertItem(ctx *gin.Context) {
 	if !RequireAdmin(ctx) {
 		return

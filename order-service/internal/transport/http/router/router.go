@@ -9,6 +9,8 @@ import (
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 )
 
 type Router struct {
@@ -46,6 +48,7 @@ func NewRouter(
 		r.GET("/healthz", healthHandler.Check)
 	}
 	r.GET("/metrics", gin.WrapH(metrics.Handler()))
+	r.GET("/docs/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 	if adminHandler != nil {
 		r.POST("/admin/shutdown", adminHandler.Shutdown)
 	}

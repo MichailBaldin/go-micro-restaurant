@@ -1,0 +1,236 @@
+basePath: /
+definitions:
+  handlers.errorResponse:
+    properties:
+      messages:
+        items:
+          type: string
+        type: array
+      success:
+        type: boolean
+    type: object
+  handlers.response:
+    properties:
+      data: {}
+      message:
+        type: string
+      success:
+        type: boolean
+    type: object
+  handlers.updateItemRequest:
+    properties:
+      category_id:
+        type: integer
+      description:
+        type: string
+      is_active:
+        type: boolean
+      name:
+        type: string
+      prep_time_sec:
+        type: integer
+      price:
+        type: number
+    type: object
+  handlers.upsertMenuItemRequest:
+    properties:
+      is_available:
+        type: boolean
+      price:
+        type: number
+    required:
+    - price
+    type: object
+info:
+  contact: {}
+  description: Menu, item and order management service for the restaurant system.
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  title: Restaurant Order API
+  version: "1.0"
+paths:
+  /admin/items/{id}:
+    patch:
+      consumes:
+      - application/json
+      description: Updates an existing item. Admin access only.
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Update item request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.updateItemRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handlers.response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handlers.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handlers.errorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handlers.errorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handlers.errorResponse'
+      summary: Update item
+      tags:
+      - Items
+  /admin/menus/{menu_id}/items/{item_id}:
+    put:
+      consumes:
+      - application/json
+      description: Creates or updates a menu item binding. Admin access only.
+      parameters:
+      - description: Menu ID
+        in: path
+        name: menu_id
+        required: true
+        type: integer
+      - description: Item ID
+        in: path
+        name: item_id
+        required: true
+        type: integer
+      - description: Menu item request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.upsertMenuItemRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handlers.response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handlers.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handlers.errorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handlers.errorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handlers.errorResponse'
+      summary: Attach or update menu item
+      tags:
+      - Menu
+  /admin/shutdown:
+    post:
+      description: Triggers graceful shutdown when the correct X-Shutdown-Token header
+        is provided.
+      parameters:
+      - description: Shutdown token
+        in: header
+        name: X-Shutdown-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Gracefully stop the service
+      tags:
+      - System
+  /healthz:
+    get:
+      description: Returns health status for database and cache dependencies.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Service health check
+      tags:
+      - System
+  /orders:
+    get:
+      description: Returns a paginated list of orders for the authenticated user.
+      parameters:
+      - description: Offset
+        in: query
+        name: offset
+        type: integer
+      - description: Limit
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handlers.response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handlers.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handlers.errorResponse'
+      summary: List my orders
+      tags:
+      - Orders
+schemes:
+- http
+securityDefinitions:
+  BearerAuth:
+    description: Gateway injects X-User-ID and X-User-Role after validating the bearer
+      token.
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	_ "order-service/docs"
 	"order-service/internal/config"
 	"order-service/internal/monitoring"
 	"order-service/internal/service/items"
@@ -25,6 +26,20 @@ import (
 	"order-service/pkg/logger"
 )
 
+// @title				Restaurant Order API
+// @version			1.0
+// @description		Menu, item and order management service for the restaurant system.
+//
+// @license.name		MIT
+// @license.url		https://opensource.org/licenses/MIT
+//
+// @BasePath		/
+// @schemes			http
+//
+// @securityDefinitions.apikey	BearerAuth
+// @in						header
+// @name				Authorization
+// @description		Gateway injects X-User-ID and X-User-Role after validating the bearer token.
 func main() {
 	cfg, err := config.New()
 	if err != nil {
