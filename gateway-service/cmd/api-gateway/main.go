@@ -18,8 +18,24 @@ import (
 	"gateway-service/internal/transport/http/handlers"
 	"gateway-service/internal/transport/http/router"
 	"gateway-service/pkg/logger"
+
+	_ "gateway-service/docs"
 )
 
+// @title				Restaurant Gateway API
+// @version			1.0
+// @description		External API gateway for the restaurant system.
+//
+// @license.name		MIT
+// @license.url		https://opensource.org/licenses/MIT
+//
+// @BasePath		/
+// @schemes			http
+//
+// @securityDefinitions.apikey	BearerAuth
+// @in						header
+// @name				Authorization
+// @description		Type "Bearer" followed by a space and the access token.
 func main() {
 	cfg, err := config.New()
 	if err != nil {
