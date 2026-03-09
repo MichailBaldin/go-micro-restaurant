@@ -3,7 +3,7 @@ COMPOSE := docker compose
 APP := sso-service
 DB  := postgres
 
-.PHONY: up down restart logs ps build pull app-shell db-shell db-reset clean help
+.PHONY: up down restart logs ps build pull app-shell db-shell db-reset clean swagger help
 
 help:
 	@echo "Targets:"
@@ -18,6 +18,7 @@ help:
 	@echo "  make db-shell  - psql into postgres"
 	@echo "  make db-reset  - FULL WIPE: remove containers + volumes + orphans"
 	@echo "  make clean     - alias to db-reset"
+	@echo "  make swagger   - generate swagger docs"
 
 up:
 	$(COMPOSE) up -d --build
@@ -50,3 +51,6 @@ db-reset:
 	$(COMPOSE) down -v --remove-orphans
 
 clean: db-reset
+
+swagger:
+	swag init -g ./cmd/sso-service/main.go -o ./docs --parseInternal true
