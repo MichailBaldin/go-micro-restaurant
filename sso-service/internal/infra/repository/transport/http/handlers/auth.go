@@ -61,6 +61,19 @@ type refreshRequest struct {
 	RefreshToken string `json:"refresh_token" binding:"required"`
 }
 
+// Refresh godoc
+//
+//	@Summary		Refresh access token
+//	@Description	Exchanges a valid refresh token for a new access token.
+//	@Tags		Auth
+//	@Accept		json
+//	@Produce	json
+//	@Param		request body refreshRequest true "Refresh request"
+//	@Success		200 {object} response{data=authResponse}
+//	@Failure		400 {object} errorResponse
+//	@Failure		401 {object} errorResponse
+//	@Failure		500 {object} errorResponse
+//	@Router		/v1/auth/refresh [post]
 func (ah *AuthHandler) Refresh(ctx *gin.Context) {
 	var req refreshRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {

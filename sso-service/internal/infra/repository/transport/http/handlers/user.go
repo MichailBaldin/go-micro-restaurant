@@ -128,6 +128,20 @@ type deleteUserRequest struct {
 	ID uint64 `uri:"id" binding:"required,min=1" example:"1"`
 }
 
+// DeleteUser godoc
+//
+//	@Summary		Delete user
+//	@Description	Deletes a user. Users can delete themselves, admins can delete any user.
+//	@Tags		Users
+//	@Produce	json
+//	@Security	BearerAuth
+//	@Param		id path int true "User ID"
+//	@Success		200 {object} response
+//	@Failure		400 {object} errorResponse
+//	@Failure		401 {object} errorResponse
+//	@Failure		403 {object} errorResponse
+//	@Failure		404 {object} errorResponse
+//	@Router		/v1/users/{id} [delete]
 func (uh *UserHandler) DeleteUser(ctx *gin.Context) {
 	var req deleteUserRequest
 	if err := ctx.ShouldBindUri(&req); err != nil {

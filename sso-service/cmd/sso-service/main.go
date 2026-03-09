@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	_ "sso-service/docs"
 	"sso-service/internal/auth/paseto"
 	"sso-service/internal/config"
 	"sso-service/internal/infra/repository"
@@ -21,6 +22,20 @@ import (
 	"sso-service/pkg/logger"
 )
 
+// @title				Restaurant SSO API
+// @version			1.0
+// @description		Authentication and user management service for the restaurant system.
+//
+// @license.name		MIT
+// @license.url		https://opensource.org/licenses/MIT
+//
+// @BasePath		/v1
+// @schemes			http
+//
+// @securityDefinitions.apikey	BearerAuth
+// @in						header
+// @name				Authorization
+// @description		Type "Bearer" followed by a space and the access token.
 func main() {
 	cfg, err := config.New()
 	if err != nil {
