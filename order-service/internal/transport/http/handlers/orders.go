@@ -79,6 +79,18 @@ type listOrdersQuery struct {
 	Limit  int `form:"limit" binding:"omitempty,min=1,max=100"`
 }
 
+// ListMy godoc
+//
+//	@Summary		List my orders
+//	@Description	Returns a paginated list of orders for the authenticated user.
+//	@Tags		Orders
+//	@Produce	json
+//	@Param		offset query int false "Offset"
+//	@Param		limit query int false "Limit"
+//	@Success		200 {object} response
+//	@Failure		400 {object} errorResponse
+//	@Failure		401 {object} errorResponse
+//	@Router		/orders [get]
 func (h *OrderHandler) ListMy(ctx *gin.Context) {
 	userID := GetAuthUserID(ctx)
 	if userID == 0 {

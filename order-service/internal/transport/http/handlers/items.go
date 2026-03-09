@@ -91,6 +91,21 @@ type updateItemRequest struct {
 	PrepTimeSec *int64           `json:"prep_time_sec"`
 }
 
+// Update godoc
+//
+//	@Summary		Update item
+//	@Description	Updates an existing item. Admin access only.
+//	@Tags		Items
+//	@Accept		json
+//	@Produce	json
+//	@Param		id path int true "Item ID"
+//	@Param		request body updateItemRequest true "Update item request"
+//	@Success		200 {object} response
+//	@Failure		400 {object} errorResponse
+//	@Failure		401 {object} errorResponse
+//	@Failure		403 {object} errorResponse
+//	@Failure		404 {object} errorResponse
+//	@Router		/admin/items/{id} [patch]
 func (h *ItemHandler) Update(ctx *gin.Context) {
 	if !RequireAdmin(ctx) {
 		return
